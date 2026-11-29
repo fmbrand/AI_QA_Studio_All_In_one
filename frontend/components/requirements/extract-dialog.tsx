@@ -15,6 +15,9 @@ import { keys, useDocuments } from "@/lib/queries";
 import type { Job } from "@/lib/types";
 import { KIND_LABELS } from "@/lib/utils";
 
+// crypto.randomUUID exists only on HTTPS/localhost; plain-HTTP LAN installs need the fallback.
+const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
 interface Props {
   projectId: string;
   open: boolean;
@@ -28,7 +31,7 @@ export function ExtractDialog({ projectId, open, onOpenChange, onStarted }: Prop
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [instructions, setInstructions] = useState("");
   // One key per dialog session: a double click or a retry cannot start (and bill) a second run.
-  const idempotencyKey = useRef(crypto.randomUUID());
+  const idempotencyKey = useRef(newKey());
   const ready = (docs.data ?? []).filter((d) => d.current_version?.processing_status === "processed");
   const notReady = (docs.data ?? []).length - ready.length;
 
@@ -45,7 +48,7 @@ export function ExtractDialog({ projectId, open, onOpenChange, onStarted }: Prop
       onOpenChange(false);
       setSelected(new Set());
       setInstructions("");
-      idempotencyKey.current = crypto.randomUUID();
+      idempotencyKey.current = newKey();
       toast.success("Extraction started. Results arrive as drafts for review.");
     },
     onError: (err) => toast.error(errorMessage(err)),

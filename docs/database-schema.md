@@ -42,7 +42,7 @@ erDiagram
 | `uploaded_documents` | A document in a project | `kind` ∈ requirement, design, business_logic, api_spec, test_cases, screenshot, other; optional `module_id` (set null on module delete); `current_version_id`; `deleted_at` |
 | `document_versions` | Immutable file versions | Unique `(document_id, version)`; `sha256` indexed with `project_id` for duplicate detection; `storage_key`; `processing_status` ∈ queued, processing, processed, stored, failed |
 | `document_extractions` | Extracted text per version | `extractor`, `text`, `char_count`, `meta` (pages, `ocr_pages`, `warnings`, sheets, CSV columns). Citations point into `text` by character offsets |
-| `context_chunks` | Searchable passages (Phase 2) | `content`, `page` / `sheet`, `char_start` / `char_end` into the extraction text, `embedding vector(384)` (HNSW, cosine), generated `content_tsv` (GIN), `embedding_model` |
+| `context_chunks` | Searchable passages (Phase 2) | `content`, `page` / `sheet`, `char_start` / `char_end` into the extraction text, `embedding vector(384)` (cosine, exact search per project), generated `content_tsv` (GIN), `embedding_model` |
 | `requirements` | Stable requirement identity (Phase 2) | Unique `(project_id, key)` e.g. `REQ-001`; `status` ∈ draft, approved, rejected; `current_version_id` / `current_version_no`; `approved_version_id`; `possible_duplicate_of`; `reviewed_by/at`, `rejection_reason`; `deleted_at` |
 | `requirement_versions` | Immutable requirement revisions | Unique `(requirement_id, version)`; `type` (10 kinds), `title`, `description`, `module_id`, `feature`, `user_role`, `priority`, `acceptance_criteria` (JSON), `source_refs` (JSON: document, version, page/sheet, char range, quote), `origin` ∈ ai, manual, edit; `confidence`; `change_reason`; `ai_generation_id` |
 | `key_counters` | Per-project key sequences | Primary key `(project_id, scope)`; incremented atomically with `INSERT … ON CONFLICT … RETURNING`; values are never reused |
@@ -57,7 +57,7 @@ erDiagram
 - `(status, created_at)` on jobs for the worker's claim query; `(status, created_at)` on projects.
 - `(project_id, sha256)` on document versions for duplicate detection.
 - Unique functional indexes on `lower(users.email)` and `(modules.project_id, lower(modules.name))`.
-- `context_chunks`: HNSW on `embedding` (`vector_cosine_ops`, m=16, ef_construction=64), GIN on `content_tsv`, `(project_id, document_version_id, chunk_index)`.
+- `context_chunks`: GIN on `content_tsv`, `(project_id, document_version_id, chunk_index)`. No vector index: migration `0003` dropped the global HNSW index because filtering it by project lost results.
 - `requirements`: `(project_id, status)`, `(project_id, created_at)`; `requirement_versions`: `(project_id, module_id)`.
 
 The `vector` extension is created by migration `0002_context_engine`; the database must have pgvector installed (the `pgvector/pgvector` image does; locally see the setup guide).

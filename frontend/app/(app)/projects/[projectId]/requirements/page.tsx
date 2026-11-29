@@ -125,8 +125,9 @@ export default function RequirementsPage() {
 
   const bulk = useMutation({
     mutationFn: (status: "approved" | "rejected") =>
-      api.post<{ changed: string[] }>(`/projects/${project.id}/requirements/bulk-status`, {
-        requirement_ids: [...selected],
+      api.post<{ changed: string[]; stale: string[] }>(`/projects/${project.id}/requirements/bulk-status`, {
+        // Send the version each row showed, so rows edited since then are not reviewed blind.
+        items: rows.filter((r) => selected.has(r.id)).map((r) => ({ id: r.id, version: r.current_version_no })),
         status,
       }),
     onSuccess: (res, status) => {
@@ -134,12 +135,15 @@ export default function RequirementsPage() {
       queryClient.invalidateQueries({ queryKey: ["project", project.id, "requirements"] });
       queryClient.invalidateQueries({ queryKey: keys.dashboard });
       toast.success(`${res.changed.length} requirement(s) ${status}`);
+      if (res.stale.length) toast.warning(`${res.stale.length} skipped because they changed since you loaded the list`);
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
 
-  const setFilter = (key: keyof typeof filters) => (e: React.ChangeEvent<HTMLSelectElement>) =>
+  const setFilter = (key: keyof typeof filters) => (e: React.ChangeEvent<HTMLSelectElement>) => {
+    setSelected(new Set()); // never act on rows the new filter hides
     setFilters((f) => ({ ...f, [key]: e.target.value }));
+  };
   const rows = reqs.data ?? [];
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
 
@@ -172,7 +176,10 @@ export default function RequirementsPage() {
               placeholder="Search key, title or text"
               className="pl-8 sm:w-56"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSelected(new Set());
+                setSearch(e.target.value);
+              }}
             />
           </div>
           <Select aria-label="Filter by status" className="sm:w-36" value={filters.status} onChange={setFilter("status")}>

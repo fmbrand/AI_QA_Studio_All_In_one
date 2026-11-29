@@ -81,7 +81,7 @@ def extract_requirements(body: ExtractIn, access: Engineer, user: CurrentUser, d
 
 @router.post("/projects/{project_id}/requirements/bulk-status", response_model=Envelope[dict])
 def bulk_status(body: BulkStatusIn, access: Engineer, user: CurrentUser, db: DB) -> dict:
-    result = svc.bulk_status(db, access, user, body.requirement_ids, body.status, body.reason)
+    result = svc.bulk_status(db, access, user, [(i.id, i.version) for i in body.items], body.status, body.reason)
     db.commit()
     return ok(result)
 
@@ -105,8 +105,9 @@ def update_requirement(requirement_id: uuid.UUID, body: RequirementUpdateIn, acc
 
 @router.post("/projects/{project_id}/requirements/{requirement_id}/approve",
              response_model=Envelope[RequirementDetailOut])  # fmt: skip
-def approve_requirement(requirement_id: uuid.UUID, access: Engineer, user: CurrentUser, db: DB) -> dict:
-    svc.set_status(db, access, user, requirement_id, "approved")
+def approve_requirement(requirement_id: uuid.UUID, access: Engineer, user: CurrentUser, db: DB,
+                        if_match: Annotated[str | None, Header()] = None) -> dict:  # fmt: skip
+    svc.set_status(db, access, user, requirement_id, "approved", if_match)
     db.commit()
     return ok(svc.detail(db, access.project_id, requirement_id))
 
@@ -114,8 +115,8 @@ def approve_requirement(requirement_id: uuid.UUID, access: Engineer, user: Curre
 @router.post("/projects/{project_id}/requirements/{requirement_id}/reject",
              response_model=Envelope[RequirementDetailOut])  # fmt: skip
 def reject_requirement(requirement_id: uuid.UUID, body: RejectIn, access: Engineer, user: CurrentUser,
-                       db: DB) -> dict:  # fmt: skip
-    svc.set_status(db, access, user, requirement_id, "rejected", body.reason)
+                       db: DB, if_match: Annotated[str | None, Header()] = None) -> dict:  # fmt: skip
+    svc.set_status(db, access, user, requirement_id, "rejected", if_match, body.reason)
     db.commit()
     return ok(svc.detail(db, access.project_id, requirement_id))
 

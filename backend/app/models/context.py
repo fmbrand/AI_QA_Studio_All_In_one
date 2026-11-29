@@ -41,11 +41,4 @@ class ContextChunk(IdMixin, Base):
     __table_args__ = (
         Index("ix_context_chunks_project_version", "project_id", "document_version_id", "chunk_index"),
         Index("ix_context_chunks_tsv", "content_tsv", postgresql_using="gin"),
-        Index(
-            "ix_context_chunks_embedding",
-            "embedding",
-            postgresql_using="hnsw",
-            postgresql_with={"m": 16, "ef_construction": 64},
-            postgresql_ops={"embedding": "vector_cosine_ops"},
-        ),
     )

@@ -39,8 +39,7 @@ class AnthropicProvider:
         params: dict[str, Any] = {
             "model": self.model,
             "max_tokens": request.max_output_tokens,
-            # The system prompt is stable per prompt version, so cache it across calls.
-            "system": [{"type": "text", "text": request.system, "cache_control": {"type": "ephemeral"}}],
+            "system": request.system,
             "messages": [{"role": "user", "content": request.user}],
             "output_config": {
                 "effort": self.effort,

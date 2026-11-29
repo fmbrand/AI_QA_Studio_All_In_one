@@ -169,7 +169,8 @@ def test_manual_requirements_get_stable_keys_and_versions(owner: Api, project: d
     url = f"/api/v1/projects/{pid}/requirements/{first['id']}"
 
     assert owner.patch(url, json={"title": "x"}).status_code == 428
-    approved = owner.post(f"{url}/approve").json()["data"]
+    assert owner.post(f"{url}/approve").status_code == 428, "approving requires naming the version seen"
+    approved = owner.post(f"{url}/approve", headers={"If-Match": '"1"'}).json()["data"]
     assert approved["status"] == "approved" and approved["approved_version_no"] == 1
 
     edited = owner.patch(url, json={"description": "Up to 2 hours before start", "change_reason": "Policy"},
@@ -202,10 +203,15 @@ def test_requirement_filters_bulk_review_and_roles(owner: Api, project: dict[str
     assert [r["key"] for r in owner.get(f"{base}?type=non_functional").json()["data"]] == [b["key"]]
     assert [r["key"] for r in owner.get(f"{base}?q=refresh").json()["data"]] == [b["key"]]
 
-    res = owner.post(f"{base}/bulk-status", json={"requirement_ids": [a["id"], b["id"]], "status": "approved"})
+    res = owner.post(
+        f"{base}/bulk-status",
+        json={"items": [{"id": a["id"], "version": 1}, {"id": b["id"], "version": 1}], "status": "approved"},
+    )
     assert len(res.json()["data"]["changed"]) == 2
     assert {r["status"] for r in owner.get(f"{base}?status=approved").json()["data"]} == {"approved"}
-    rejected = owner.post(f"{base}/{b['id']}/reject", json={"reason": "Duplicate of a performance NFR"}).json()["data"]
+    rejected = owner.post(
+        f"{base}/{b['id']}/reject", json={"reason": "Duplicate of a performance NFR"}, headers={"If-Match": '"1"'}
+    ).json()["data"]
     assert rejected["status"] == "rejected" and rejected["rejection_reason"].startswith("Duplicate")
 
     viewer = register(client, "viewer@example.com")

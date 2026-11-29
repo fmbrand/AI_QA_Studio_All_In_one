@@ -58,8 +58,13 @@ class RejectIn(BaseModel):
     reason: str | None = Field(default=None, max_length=1000)
 
 
+class ReviewedItem(BaseModel):
+    id: uuid.UUID
+    version: int = Field(ge=1, description="The version number the reviewer saw")
+
+
 class BulkStatusIn(BaseModel):
-    requirement_ids: list[uuid.UUID] = Field(min_length=1, max_length=500)
+    items: list[ReviewedItem] = Field(min_length=1, max_length=500)
     status: Literal["approved", "rejected"]
     reason: str | None = Field(default=None, max_length=1000)
 

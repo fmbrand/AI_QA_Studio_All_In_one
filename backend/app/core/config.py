@@ -1,5 +1,6 @@
 """Application settings, loaded from environment variables (and a .env file in development)."""
 
+import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -8,6 +9,7 @@ from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _WEAK_SECRETS = {"", "change-me", "changeme", "secret"}
+_DEV_SECRET = secrets.token_urlsafe(48)
 
 
 class Settings(BaseSettings):
@@ -36,7 +38,8 @@ class Settings(BaseSettings):
 
     # Worker
     worker_poll_seconds: float = 1.0
-    job_stale_minutes: int = 10
+    # Above the slowest model call (timeout x retries), or a busy job looks stuck and runs twice.
+    job_stale_minutes: int = 30
     job_max_attempts: int = 3
 
     # AI: language model. "none" keeps AI features switched off (the app explains why).
@@ -82,7 +85,7 @@ class Settings(BaseSettings):
             return self.jwt_secret
         if self.environment == "production":
             raise RuntimeError("JWT_SECRET is required in production")
-        return "dev-only-insecure-secret-do-not-use-in-production"
+        return _DEV_SECRET  # random per process: tokens never verify against a value published in this repo
 
     @property
     def max_upload_bytes(self) -> int:

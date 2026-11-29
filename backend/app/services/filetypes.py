@@ -30,6 +30,8 @@ TYPES: dict[str, FileType] = {
     ".webp": FileType(".webp", "image/webp", "image"),
 }
 
+MAX_UNPACKED_BYTES = 200 * 1024 * 1024  # zip-bomb guard for DOCX/XLSX
+
 TEXT_FAMILIES = {"text", "csv", "json"}
 
 
@@ -72,6 +74,8 @@ def detect(filename: str, path: Path) -> FileType:
         with zipfile.ZipFile(path) as zf:
             if not any(n.startswith(prefix) for n in zf.namelist()):
                 raise mismatch
+            if sum(i.file_size for i in zf.infolist()) > MAX_UNPACKED_BYTES:
+                raise AppError(413, "file_too_large", "The file expands to more than 200 MB when opened")
     if ftype.family in TEXT_FAMILIES:
         if not _is_utf8_text(head):
             raise _unsupported("Text files must be UTF-8 encoded")

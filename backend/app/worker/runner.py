@@ -15,7 +15,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from ai_engine.llm.base import LLMError
@@ -105,24 +105,36 @@ def _classify(exc: BaseException) -> tuple[bool, str]:
     return True, f"{type(exc).__name__}: {exc}"
 
 
+def _still_owned(db: Session, job_id: uuid.UUID, claimed_attempt: int) -> bool:
+    """Lock the job row and check no other worker re-claimed it (stale recovery bumps `attempts`)."""
+    row = db.execute(select(Job.attempts, Job.status).where(Job.id == job_id).with_for_update()).one()
+    return (row.attempts, row.status) == (claimed_attempt, "running")
+
+
 def run_job(session_factory: sessionmaker[Session], job_id: uuid.UUID) -> None:
     with session_factory() as db:
         job = db.get(Job, job_id)
         if job is None:
             return
+        claimed_attempt = job.attempts
         fn = HANDLERS.get(job.kind)
         try:
             if fn is None:
                 raise JobError(f"No handler for job kind '{job.kind}'")
             result = fn(db, job, _reporter(session_factory, job_id))
-            job = db.get(Job, job_id)
-            assert job is not None
+            if not _still_owned(db, job_id, claimed_attempt):
+                db.rollback()  # another worker took over; saving too would duplicate its results
+                log.warning("job %s was taken over by another worker; discarding this run", job_id)
+                return
             db.refresh(job)
             job.status, job.progress, job.stage = "succeeded", 100, "Done"
             job.result, job.error, job.finished_at = result, None, _now()
             db.commit()
         except Exception as exc:
             db.rollback()
+            if not _still_owned(db, job_id, claimed_attempt):
+                db.rollback()
+                return
             job = db.get(Job, job_id)
             assert job is not None
             db.refresh(job)

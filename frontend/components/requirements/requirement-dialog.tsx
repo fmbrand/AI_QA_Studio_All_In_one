@@ -110,14 +110,22 @@ export function RequirementDialog({ projectId, requirementId, modules, canEdit, 
 
   const review = useMutation({
     mutationFn: (action: "approve" | "reject") =>
-      api.post(`/projects/${projectId}/requirements/${requirementId}/${action}`, action === "reject" ? { reason: reason || null } : undefined),
+      api.post(
+        `/projects/${projectId}/requirements/${requirementId}/${action}`,
+        action === "reject" ? { reason: reason || null } : undefined,
+        // Review exactly the version on screen; a newer edit makes the server answer 412.
+        { "If-Match": `"${req.data?.current_version_no}"` },
+      ),
     onSuccess: (_, action) => {
       refresh();
       setRejecting(false);
       setReason("");
       toast.success(action === "approve" ? "Requirement approved" : "Requirement rejected");
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === "version_conflict") refresh();
+      toast.error(errorMessage(err));
+    },
   });
 
   const save = async (input: RequirementInput, changeReason: string | null) => {

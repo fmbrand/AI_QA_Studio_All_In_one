@@ -7,9 +7,9 @@ Phase 2 (AI context engine) makes every project's documents readable, searchable
 | Area | What works |
 | --- | --- |
 | Parsing | PDF (per page), DOCX (headings, lists, tables in order), XLSX (per sheet), CSV, JSON, text/Markdown, images. Scanned PDF pages and images go to Tesseract when installed; otherwise a warning is stored and shown |
-| Indexing | Overlapping passages that never cross a page or sheet, with exact character offsets; local embeddings (fastembed, 384-d); pgvector HNSW + PostgreSQL full text |
+| Indexing | Overlapping passages that never cross a page or sheet, with exact character offsets; local embeddings (fastembed, 384-d); pgvector exact cosine per project + PostgreSQL full text |
 | Search | Hybrid ranking (cosine + full text, reciprocal rank fusion), project-isolated, current versions only, module scope with connected modules; Knowledge search page |
-| AI layer | Provider interface with Claude (structured output, explicit effort, prompt caching, server-side refusal fallback), OpenAI and Ollama; versioned prompts; every call logged with tokens, latency and retrieved passages; one repair retry |
+| AI layer | Provider interface with Claude (structured output, explicit effort, server-side refusal fallback), OpenAI and Ollama; versioned prompts; every call logged with tokens, latency and retrieved passages; one repair retry |
 | Extraction | Requirements extracted from selected documents with citations; citations verified against the source text; uncited items discarded; duplicates merged within a run and flagged against existing requirements; open questions returned; idempotency key; atomic (no partial results) |
 | Requirements | Stable `REQ-###` keys, immutable versions, edit → new draft version, approve/reject/bulk, diff, filters, soft delete |
 | Safety | Uploaded text treated as data; no tools during analysis; AI can only create drafts; injection document in the eval set |

@@ -211,9 +211,11 @@ def update(db: Session, access: ProjectAccess, user: User, requirement_id: uuid.
 
 
 def set_status(db: Session, access: ProjectAccess, user: User, requirement_id: uuid.UUID, status: str,
-               reason: str | None = None) -> Requirement:  # fmt: skip
+               if_match: str | None, reason: str | None = None) -> Requirement:  # fmt: skip
+    """Review the version the reviewer saw (If-Match); a newer edit makes this a 412, never a silent approval."""
     ensure_active(access)
     req = _get(db, access.project_id, requirement_id)
+    require_version(req.current_version_no, if_match)
     if req.status == status:
         raise AppError(409, "no_change", f"{req.key} is already {status}")
     previous = req.status
@@ -231,18 +233,22 @@ def set_status(db: Session, access: ProjectAccess, user: User, requirement_id: u
     return req
 
 
-def bulk_status(db: Session, access: ProjectAccess, user: User, ids: list[uuid.UUID], status: str,
+def bulk_status(db: Session, access: ProjectAccess, user: User, items: list[tuple[uuid.UUID, int]], status: str,
                 reason: str | None) -> dict[str, Any]:  # fmt: skip
-    changed, skipped = [], []
-    for rid in dict.fromkeys(ids):
+    """Skips items already in that status, gone, or edited since the reviewer saw them (reported as `stale`)."""
+    changed, skipped, stale = [], [], []
+    for rid, seen_version in dict(items).items():
         req = db.execute(select(Requirement).where(Requirement.id == rid, Requirement.project_id == access.project_id,
                                                    Requirement.deleted_at.is_(None))).scalar_one_or_none()  # fmt: skip
+        if req is not None and req.current_version_no != seen_version:
+            stale.append(str(rid))
+            continue
         if req is None or req.status == status:
             skipped.append(str(rid))
             continue
-        set_status(db, access, user, rid, status, reason)
+        set_status(db, access, user, rid, status, f'"{seen_version}"', reason)
         changed.append(str(rid))
-    return {"changed": changed, "skipped": skipped}
+    return {"changed": changed, "skipped": skipped, "stale": stale}
 
 
 def delete(db: Session, access: ProjectAccess, user: User, requirement_id: uuid.UUID) -> None:
@@ -336,6 +342,7 @@ def run_extraction(db: Session, job: Job, report: Any) -> dict[str, Any]:
                                                   RequirementVersion.description).limit(2000)
     ).all()  # fmt: skip
     pv = ai_runtime.prompt_version_id(db, prompt.TASK, prompt.VERSION, prompt.TEMPLATE_HASH)
+    db.commit()  # don't hold a transaction open across the slow model calls below
     project_info = {"name": project.name, "platform": project.platform, "domain": project.business_domain,
                     "type": project.project_type, "description": project.description[:2000]}  # fmt: skip
 

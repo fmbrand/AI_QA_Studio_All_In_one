@@ -41,7 +41,7 @@ def chunk_document(doc: ParsedDocument, size: int = 1200, overlap: int = 200) ->
         pos = seg.start
         while pos < seg.end:
             hard_end = min(seg.end, pos + size)
-            end = seg.end if hard_end == seg.end else _cut_point(doc.text[: seg.end], pos, hard_end, size // 2)
+            end = seg.end if hard_end == seg.end else _cut_point(doc.text, pos, hard_end, size // 2)
             # Trim whitespace at both ends without breaking the offset contract.
             s, e = pos, end
             while s < e and doc.text[s].isspace():

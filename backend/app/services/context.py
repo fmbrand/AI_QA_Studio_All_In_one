@@ -122,6 +122,9 @@ def search(
     scope = _scope_module_ids(db, project_id, module_ids or [], expand_connected)
     vector = get_embedder().embed([query])[0]
 
+    # Exact search inside the project (no HNSW index): an approximate index over all projects silently
+    # dropped this project's chunks. shortcut: exact cosine is fine to ~100k chunks per project; beyond that
+    # add a per-project partial HNSW index and verify recall with test_audit_fixes.
     distance = ContextChunk.embedding.cosine_distance(vector)
     semantic = db.execute(
         _searchable(project_id, scope).add_columns(distance.label("distance")).order_by(distance).limit(CANDIDATES)
