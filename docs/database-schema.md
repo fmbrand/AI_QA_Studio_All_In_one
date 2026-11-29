@@ -1,4 +1,4 @@
-# Database schema (Phases 1–3)
+# Database schema (Phases 1–4)
 
 PostgreSQL, managed only through Alembic migrations (`backend/app/database/migrations`). UUID v7 primary keys, `created_at`/`updated_at` timestamps, foreign keys with explicit `ON DELETE` behaviour. CI runs `alembic check` to fail on drift between models and migrations.
 
@@ -57,7 +57,12 @@ erDiagram
 | `test_suites` | Groups of test cases | Per project |
 | `test_cases`, `test_case_versions` | Stable identity plus immutable versions, like requirements | Key `TC_001`; version check `title LIKE 'Verify that %'`; `source_refs` JSON; `status` ∈ draft, approved, rejected |
 | `bug_reports` | A generated bug report | Key `BUG-001`; reported inputs kept apart from generated fields; `steps` and `preconditions` JSON `{text, basis}`; `severity`, `priority` (P0–P3); `needs_confirmation`; `style`; `status` ∈ generating, draft, final, failed; `version` |
-| `attachments` | Evidence files on bug reports | `storage_key`, `content_type`, `size_bytes` |
+| `attachments` | Evidence files on bug reports and run artifacts | `entity_type` ∈ bug_report, automation_result; `storage_key`, `content_type`, `size_bytes` |
+| `test_environments` | Where automation may run (Phase 4) | `base_url`, `allowed_hosts`, `secret_names`, `secrets_encrypted` (Fernet JSON, never returned), `capture`, `authorized_by/at`, `version`; unique `(project_id, lower(name))` |
+| `automation_scripts`, `automation_script_versions` | A Playwright suite and its immutable versions | Key `AUTO-001`; `test_case_ids`; `approved_version_id` is what runs; versions hold `files`, `violations`, `assumptions`, `test_case_versions`, `explanation`, `origin` ∈ ai, manual, edit |
+| `automation_runs` | One sandbox execution | Key `RUN-001`; `script_version_id`, `environment_id`; `status` ∈ queued, running, passed, failed, error, cancelled; `totals`, `duration_ms`, `exit_code`, redacted `log` |
+| `automation_results` | One test in a run | `status` (Playwright's), `error_message`/`error_stack`, `artifacts` (attachment ids), `analysis` (AI, evidence-checked), `test_case_id`, `bug_id` |
+| `explore_sessions`, `explore_actions` | Explore agent runs and the log of every tool call | Sessions: `start_url`, `goal`, `status`, `findings`, `summary`; actions: `tool`, `arguments` (placeholders, never secret values), `needs_approval`, `status` ∈ executed, failed, pending, approved, rejected, blocked, expired, `decided_by/at` |
 | `jobs` | Background work and its queue | `status` ∈ queued, running, succeeded, failed, cancelled; `progress`, `stage`, `attempts`, `locked_at`; JSON `input` / `result` |
 | `activity_logs` | Append-only audit trail | `action`, `entity_type`, `entity_id`, `summary`, changed-field `before` / `after`, `request_id` |
 
@@ -81,4 +86,4 @@ The `vector` extension is created by migration `0002_context_engine`; the databa
 
 ## Coming in later phases
 
-Phase 4 automation tables; Phase 5 `trace_links` and project snapshots. See the blueprint for the full model.
+Phase 5 `trace_links` and project snapshots. See the blueprint for the full model.

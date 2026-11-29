@@ -2,11 +2,12 @@
 
 A project-aware QA engineering workspace. Each software project gets its own isolated knowledge base (documents, modules, members, history), which later phases use for requirement analysis, gap analysis, test case and bug report generation, and Playwright automation.
 
-**Status: Phases 1–3 are complete.**
+**Status: Phases 1–4 are complete.**
 
 - Phase 1 (foundation): authentication, projects, members and roles, modules, document uploads with versioning, background jobs, activity history and the dashboard.
 - Phase 2 (context engine): PDF/Word/Excel/image parsing with optional OCR, semantic + keyword search with pgvector, and requirements with stable `REQ-###` keys, versions, review, and AI extraction where every requirement cites the exact source text.
 - Phase 3 (QA modules): Figma Analyzer (Figma import with an encrypted per-project token, or screenshot upload), Gap Analysis with quoted evidence, the Test Case Generator (`TC_###`, "Verify that" titles, versions, XLSX/CSV/PDF export) and the Bug Report Generator (unknown fields marked "needs confirmation").
+- Phase 4 (automation): Playwright TypeScript scripts with page objects from approved test cases (AI or by hand), a static safety check, versioned review, runs in a throwaway Podman/Docker container on admin-authorized environments, screenshots/traces/page snapshots, AI failure analysis, failure → draft bug, Markdown execution reports, and an AI explore agent that drives a sandboxed browser through Playwright MCP with per-step approval.
 
 AI generation supports Claude, OpenAI and Ollama and is off until `LLM_PROVIDER` is set; everything else works without it. Modules for later phases appear in the navigation, labelled with their phase, and show no placeholder data.
 
@@ -87,3 +88,4 @@ docker-compose.yml
 - [Phase 1 implementation summary](docs/phase-1-summary.md)
 - [Phase 2 implementation summary](docs/phase-2-summary.md)
 - [Phase 3 implementation summary](docs/phase-3-summary.md)
+- [Phase 4 implementation summary](docs/phase-4-summary.md)

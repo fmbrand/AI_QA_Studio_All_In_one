@@ -186,6 +186,14 @@ export interface Dashboard {
     modules: number;
     requirements: number;
     approved_requirements: number;
+    test_cases: number;
+    approved_test_cases: number;
+    gaps: number;
+    open_gaps: number;
+    bug_reports: number;
+    automation_runs: number;
+    passed_runs: number;
+    failed_runs: number;
   };
   recent_activity: Activity[];
   recent_jobs: Job[];
@@ -297,6 +305,7 @@ export interface AIStatus {
   llm: { configured: boolean; provider: string; model: string };
   embeddings: { provider: string; model: string; dimensions: number };
   ocr: { available: boolean; languages: string };
+  sandbox: { configured: boolean; engine: string; image: string };
 }
 
 export interface DocumentIndex {
@@ -536,4 +545,174 @@ export interface BugReport {
   created_at: string;
   updated_at: string;
   attachments: { id: string; filename: string; content_type: string; size_bytes: number }[];
+}
+
+// ---- Phase 4: automation ----------------------------------------------------------------------
+
+export interface TestEnvironment {
+  id: string;
+  name: string;
+  base_url: string;
+  allowed_hosts: string[];
+  secret_names: string[];
+  capture: { screenshot: string; trace: string; video: string };
+  authorized: boolean;
+  authorized_at: string | null;
+  version: number;
+  updated_at: string;
+}
+
+export interface ScriptFile {
+  path: string;
+  content: string;
+}
+
+export interface Violation {
+  path: string;
+  line: number;
+  rule: string;
+  message: string;
+}
+
+export interface LocatorAdvice {
+  file: string;
+  current: string;
+  suggested: string;
+  reason: string;
+}
+
+export interface ScriptExplanation {
+  summary: string;
+  tests: { title: string; what_it_checks: string; steps: string[] }[];
+  risks: string[];
+  locator_improvements: LocatorAdvice[];
+  fixture_suggestions: string[];
+}
+
+export interface ScriptVersion {
+  id: string;
+  version: number;
+  violations: Violation[];
+  assumptions: string[];
+  explanation: ScriptExplanation | null;
+  origin: "ai" | "manual" | "edit";
+  change_reason: string | null;
+  created_at: string;
+  files?: ScriptFile[];
+}
+
+export interface AutomationScript {
+  id: string;
+  key: string;
+  name: string;
+  status: "draft" | "approved" | "rejected";
+  current_version_no: number;
+  approved_version_no: number | null;
+  test_cases: { id: string; key: string }[];
+  uncovered: string[];
+  violation_count: number;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ScriptDetail extends AutomationScript {
+  current: ScriptVersion & { files: ScriptFile[] };
+  versions: ScriptVersion[];
+  tests: { file: string; title: string }[];
+}
+
+export type RunStatus = "queued" | "running" | "passed" | "failed" | "error" | "cancelled";
+
+export interface Artifact {
+  id: string;
+  kind: string;
+  name: string;
+  content_type: string;
+  size_bytes: number;
+}
+
+export interface FailureAnalysis {
+  category: "app_defect" | "script_defect" | "locator" | "test_data" | "environment" | "timing" | "unknown";
+  summary: string;
+  explanation: string;
+  evidence: { source: "error" | "snapshot" | "code"; quote: string }[];
+  dropped_evidence: number;
+  suggested_fix: string;
+  code_change: { file: string; before: string; after: string } | null;
+  locator_suggestions: LocatorAdvice[];
+  likely_app_bug: boolean;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface RunResult {
+  id: string;
+  title: string;
+  file: string;
+  status: "passed" | "failed" | "timedOut" | "skipped" | "interrupted" | "flaky";
+  duration_ms: number;
+  error_message: string | null;
+  error_stack: string | null;
+  artifacts: Artifact[];
+  analysis: FailureAnalysis | null;
+  bug_id: string | null;
+  test_case_id: string | null;
+  test_case_key: string | null;
+}
+
+export interface AutomationRun {
+  id: string;
+  key: string;
+  status: RunStatus;
+  totals: { passed?: number; failed?: number; skipped?: number; flaky?: number };
+  duration_ms: number | null;
+  exit_code: number | null;
+  error: string | null;
+  job_id: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  script: { id: string; key: string; name: string; version: number | null };
+  environment: { id: string; name: string; base_url: string };
+}
+
+export interface RunDetail extends AutomationRun {
+  log: string;
+  results: RunResult[];
+}
+
+export interface ExploreFinding {
+  page: string;
+  element: string;
+  locator: string;
+  note: string;
+}
+
+export interface ExploreAction {
+  id: string;
+  seq: number;
+  tool: string;
+  arguments: Record<string, unknown>;
+  reason: string;
+  needs_approval: boolean;
+  status: "executed" | "failed" | "pending" | "approved" | "rejected" | "blocked" | "expired";
+  result: string;
+  decided_at: string | null;
+  created_at: string;
+}
+
+export interface ExploreSession {
+  id: string;
+  environment_id: string;
+  environment_name: string;
+  start_url: string;
+  goal: string;
+  status: "queued" | "running" | "awaiting_approval" | "completed" | "failed" | "cancelled";
+  steps: number;
+  summary: string;
+  findings: ExploreFinding[];
+  error: string | null;
+  created_at: string;
+  updated_at: string;
+  actions?: ExploreAction[];
 }

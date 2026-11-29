@@ -166,3 +166,4 @@ class AIStatusOut(BaseModel):
     llm: dict[str, Any]
     embeddings: dict[str, Any]
     ocr: dict[str, Any]
+    sandbox: dict[str, Any]

@@ -333,7 +333,9 @@ def test_runs_need_a_sandbox_an_approved_script_and_an_authorized_environment(
     ).json()["data"]
     body = {"script_id": draft["id"], "environment_id": env["id"]}
     assert owner.post(url, json=body).json()["code"] == "sandbox_not_configured"
+    assert owner.get("/api/v1/ai/status").json()["data"]["sandbox"]["configured"] is False
     sandbox.set_sandbox(FakeSandbox())
+    assert owner.get("/api/v1/ai/status").json()["data"]["sandbox"]["configured"] is True
     assert owner.post(url, json=body).json()["code"] == "script_not_approved"
     owner.post(f"/api/v1/projects/{pid}/automation/scripts/{draft['id']}/approve", headers={"If-Match": '"1"'})
     assert owner.post(url, json=body).json()["code"] == "environment_not_authorized"

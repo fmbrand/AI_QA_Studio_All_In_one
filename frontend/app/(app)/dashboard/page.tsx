@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CheckCircle2, ClipboardList, FileText, FolderKanban, Layers, Plus } from "lucide-react";
+import { Bot, Bug, ClipboardCheck, ClipboardList, FileText, FolderKanban, ListChecks, Plus } from "lucide-react";
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/app-shell";
@@ -14,13 +14,14 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { useDashboard, useMe } from "@/lib/queries";
 import { timeAgo } from "@/lib/utils";
 
-function Stat({ label, value, icon: Icon }: { label: string; value: number; icon: typeof FolderKanban }) {
+function Stat({ label, value, hint, icon: Icon }: { label: string; value: number; hint?: string; icon: typeof FolderKanban }) {
   return (
     <Card>
       <CardContent className="flex items-center justify-between p-5">
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
         </div>
         <Icon className="size-5 text-muted-foreground" />
       </CardContent>
@@ -62,14 +63,23 @@ export default function DashboardPage() {
             {dashboard.isPending ? (
               Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-24" />)
             ) : (
-              <>
-                <Stat label="Active projects" value={dashboard.data.totals.active_projects} icon={FolderKanban} />
-                <Stat label="Archived projects" value={dashboard.data.totals.archived_projects} icon={Archive} />
-                <Stat label="Documents" value={dashboard.data.totals.documents} icon={FileText} />
-                <Stat label="Modules" value={dashboard.data.totals.modules} icon={Layers} />
-                <Stat label="Requirements" value={dashboard.data.totals.requirements} icon={ClipboardList} />
-                <Stat label="Approved requirements" value={dashboard.data.totals.approved_requirements} icon={CheckCircle2} />
-              </>
+              (() => {
+                const t = dashboard.data.totals;
+                const finished = t.passed_runs + t.failed_runs;
+                return (
+                  <>
+                    <Stat label="Projects" value={t.projects} hint={`${t.active_projects} active · ${t.archived_projects} archived`} icon={FolderKanban} />
+                    <Stat label="Documents" value={t.documents} hint={`${t.modules} module(s)`} icon={FileText} />
+                    <Stat label="Requirements" value={t.requirements} hint={`${t.approved_requirements} approved`} icon={ClipboardList} />
+                    <Stat label="Test cases" value={t.test_cases} hint={`${t.approved_test_cases} approved`} icon={ListChecks} />
+                    <Stat label="Gaps" value={t.gaps} hint={`${t.open_gaps} open or under review`} icon={ClipboardCheck} />
+                    <Stat label="Bug reports" value={t.bug_reports} icon={Bug} />
+                    <Stat label="Automation runs" value={t.automation_runs}
+                      hint={finished ? `${Math.round((100 * t.passed_runs) / finished)}% passed · ${t.failed_runs} failed or errored` : "None finished yet"}
+                      icon={Bot} />
+                  </>
+                );
+              })()
             )}
           </section>
 

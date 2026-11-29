@@ -58,7 +58,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/automation",
     label: "Automation Center",
     icon: Bot,
-    phase: 4,
     summary: "Generate, review and run Playwright scripts in an isolated sandbox.",
   },
   {

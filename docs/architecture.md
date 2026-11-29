@@ -99,6 +99,30 @@ The `ai_engine` package (next to `app`) holds everything that does not touch the
 4. Stored under a server-generated key; the client filename is sanitised and kept only as metadata.
 5. A `document_ingest` job is queued in the same transaction.
 
+## Automation sandbox (Phase 4)
+
+```
+worker ── podman/docker run --rm ──▶ runner container (automation/playwright)
+           │ only the run folder mounted at /runner/work        │ Playwright Test, our config + fixtures
+           │ E2E_* variables passed by name (not on argv)       │ browser + request guarded to allowed hosts
+           ◀── report.json, screenshots, traces, page snapshots ┘
+```
+
+- Containers: `--rm`, `--cap-drop=ALL`, `no-new-privileges`, read-only root with tmpfs, CPU, memory, process and
+  time limits, the image's non-root user. A localhost target is rewritten to the host alias.
+- The runner owns `playwright.config.ts` and `fixtures/base.ts` (`@studio/base`): every page request and every
+  `request` fixture call outside the environment's hosts is blocked. Generated code must import `test` from there.
+- `script_safety.check` runs on every saved version (imports, `process` access, routing, new browsers, eval,
+  fixture overrides, paths) and blocks approval. It is a second line of defence; the container is the boundary.
+- Only an approved version runs, only on an environment a project admin authorized; changing an environment's
+  URL or hosts revokes the authorization. Secrets are Fernet-encrypted and redacted from logs and errors.
+- The explore agent speaks MCP (JSON-RPC over stdio, `integrations/mcp_client.py`) to Playwright MCP inside the
+  same image, started with `--allowed-origins`, `--isolated`, `--headless`. Each step is one structured model call;
+  tools come from an allowlist, state-changing tools wait for approval (the worker polls the action row), and
+  credentials are typed through `{{E2E_*}}` placeholders filled in after the model call.
+  shortcut: the worker blocks while a step waits for approval (up to 10 minutes); run a second worker process if
+  runs must not wait behind an explore session.
+
 ## Frontend
 
 - App Router with route groups: `(auth)` for sign-in/registration and `(app)` for the authenticated shell.

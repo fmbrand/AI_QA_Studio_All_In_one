@@ -175,6 +175,37 @@ Every gap has a `GAP-###` key, a `basis` (confirmed or assumption) and `evidence
 
 Steps are `{text, basis: reported|inferred}`. Without evidence every step is `inferred` and `steps` is listed in `needs_confirmation`; without a platform or device the environment reads "Needs confirmation". A root cause is kept only when it cites a real source.
 
+### Automation (Phase 4)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/environments` [Viewer] | Secret names only, never values; `authorized` |
+| POST | `/projects/{id}/environments` [Admin] | `{name, base_url, allowed_hosts?, capture?, secrets?: {E2E_NAME: value}}` |
+| PATCH | `/projects/{id}/environments/{eid}` [Admin] | `If-Match`; `secrets: {name: null}` removes one; a new URL or host list revokes authorization |
+| POST | `/projects/{id}/environments/{eid}/authorize` [Admin] | `{authorized}` with `If-Match` |
+| DELETE | `/projects/{id}/environments/{eid}` [Admin] | Also wipes its secrets |
+| GET | `/projects/{id}/automation/scripts` [Viewer] | `?status=`; `uncovered` = selected TCs with no test titled with their key; `violation_count` |
+| POST | `/projects/{id}/automation/scripts` [QA Engineer] | Manual: `{name, test_case_ids (approved only), files: [{path, content}]}` |
+| POST | `/projects/{id}/automation/generate` [QA Engineer] | `{test_case_ids (≤30, approved), environment_id?, name?, instructions?}`, optional `Idempotency-Key` → 202 job; secret names are sent to the model, never values |
+| GET, PATCH, DELETE | `/projects/{id}/automation/scripts/{sid}` | GET has files, violations, tests, versions; PATCH (`If-Match`) with `files` creates a new version and returns an approved script to draft |
+| POST | `/projects/{id}/automation/scripts/{sid}/approve`, `/reject` | `If-Match`; approve is refused (409 `script_unsafe`) while the version has violations |
+| POST | `/projects/{id}/automation/scripts/{sid}/explain` | 202 job; stores an explanation on the version |
+| GET | `/projects/{id}/automation/scripts/{sid}/download` | Zip of the current version |
+| POST | `/projects/{id}/automation/execute` [QA Engineer] | `{script_id, environment_id}` → 202 run. 503 `sandbox_not_configured`, 409 `script_not_approved` / `environment_not_authorized` |
+| GET | `/projects/{id}/automation/runs`, `/runs/{rid}` | Detail has `results` with artifacts and analysis, and the redacted log |
+| POST | `/projects/{id}/automation/runs/{rid}/cancel` | Queued runs only |
+| GET | `/projects/{id}/automation/runs/{rid}/report` | Markdown execution report |
+| POST | `/projects/{id}/automation/results/{res}/analyze` | 202 job (failed tests only); evidence quotes are verified against the error, snapshot and code |
+| POST | `/projects/{id}/automation/results/{res}/bug` | Draft bug from the recorded failure; 409 `bug_exists` |
+| GET | `/projects/{id}/automation/results/{res}/artifacts/{aid}/url` | Short-lived signed URL |
+| POST | `/projects/{id}/automation/explore` [QA Engineer] | `{environment_id, start_path, goal}` → 202 session (needs a model and the sandbox) |
+| GET | `/projects/{id}/automation/explore`, `/explore/{xid}` | Detail has every action |
+| POST | `/projects/{id}/automation/explore/{xid}/actions/{aid}/approve`, `/reject` | Decide a pending step |
+| POST | `/projects/{id}/automation/explore/{xid}/stop` | End a session |
+
+`GET /ai/status` also reports `sandbox: {configured, engine, image}`. The dashboard totals include `test_cases`,
+`approved_test_cases`, `gaps`, `open_gaps`, `bug_reports`, `automation_runs`, `passed_runs` and `failed_runs`.
+
 ### Jobs, activity, dashboard, health
 
 | Method | Path | Notes |

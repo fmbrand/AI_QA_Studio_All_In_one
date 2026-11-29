@@ -1,4 +1,4 @@
-# User guide (Phases 1–3)
+# User guide (Phases 1–4)
 
 ## Account
 
@@ -89,7 +89,29 @@ In **Documents → Upload documents**, drop or choose files, pick a type (requir
 - Steps the AI had to infer are labelled **inferred**, and anything not in your evidence is marked **Needs confirmation**. The AI suggests a root cause only when a project source supports it.
 - Choose the **Professional QA** or **[BUG] report** style, then **Copy** the report as Markdown or download it. Edit the report and untick fields once you have confirmed them; **Mark final** is available when nothing is left to confirm.
 
+## Automation
+
+**Automation** (or **Automation Center** in the sidebar) turns approved test cases into Playwright scripts and runs
+them in an isolated sandbox.
+
+- **Environments** (project admins): add the URL scripts may open, any other hosts it needs (an auth or CDN host),
+  what to capture (screenshots, traces, videos) and secrets such as `E2E_USERNAME`. Secret values are stored
+  encrypted and never shown again. **Authorize** the environment; editing its URL or hosts removes the authorization.
+- **Scripts**: **Generate with AI** from approved test cases (TypeScript, page objects, locators, assertions, test
+  data and fixtures), or **Write script** to start from a template. Each test is titled with its TC ID.
+  Every saved version is checked; problems such as importing Node modules, reading other environment variables or
+  bypassing the network guard are listed and block approval. Edit the files to make a new version, **Explain** for a
+  plain-language walkthrough with risks and locator advice, **Approve**, and **Zip** to download.
+- **Run** an approved script on an authorized environment. **Runs** shows each test's result, error, screenshot,
+  trace and page snapshot. **Analyse failure** asks the AI whether it is an application defect, a script or locator
+  problem, test data, environment or timing, quoting the error, snapshot or code it relied on; a diagnosis it cannot
+  back up is shown as "unknown". **Create bug report** turns a failure into a draft bug from the recorded steps,
+  error and screenshot. **Execution report** downloads a Markdown summary.
+- **Explore**: give a start path and a goal. The AI drives a sandboxed browser to learn the pages and stable
+  locators. Every tool call is logged; clicks, typing and submits wait for you to **Approve** or **Refuse**. It can
+  only open the environment's hosts. Locators from completed sessions are used for later script generation.
+
 ## Activity and dashboard
 
 - **Activity** lists every change in the project with who made it and when.
-- The **Dashboard** shows totals (including requirements and approved requirements), recent activity and background jobs across all your projects, computed from stored data only. Test case, gap, bug and automation metrics appear when those modules ship.
+- The **Dashboard** shows totals across your projects (requirements, test cases, gaps, bug reports, automation runs and their pass rate), recent activity and background jobs, computed from stored data only.

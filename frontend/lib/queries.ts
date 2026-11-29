@@ -6,6 +6,12 @@ import { api } from "./api";
 import type {
   AIStatus,
   Activity,
+  AutomationRun,
+  AutomationScript,
+  ExploreSession,
+  RunDetail,
+  ScriptDetail,
+  TestEnvironment,
   BugReport,
   Dashboard,
   DesignScreen,
@@ -229,4 +235,58 @@ export const useBug = (id: string, bugId: string | null) =>
     queryFn: ({ signal }) => api.get<BugReport>(`/projects/${id}/bugs/${bugId}`, signal),
     enabled: !!bugId,
     refetchInterval: (query) => (query.state.data?.status === "generating" ? 2000 : false),
+  });
+
+// ---- Phase 4 ------------------------------------------------------------------------------------
+
+const live = (status: string | undefined, active: string[]) => (status && active.includes(status) ? 2000 : false);
+
+export const useEnvironments = (id: string) =>
+  useQuery({
+    queryKey: ["project", id, "environments"],
+    queryFn: () => api.get<TestEnvironment[]>(`/projects/${id}/environments`),
+  });
+
+export const useScripts = (id: string) =>
+  useQuery({
+    queryKey: ["project", id, "scripts"],
+    queryFn: () => api.get<AutomationScript[]>(`/projects/${id}/automation/scripts`),
+  });
+
+export const useScript = (id: string, scriptId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "script", scriptId],
+    queryFn: () => api.get<ScriptDetail>(`/projects/${id}/automation/scripts/${scriptId}`),
+    enabled: !!scriptId,
+  });
+
+export const useRuns = (id: string) =>
+  useQuery({
+    queryKey: ["project", id, "runs"],
+    queryFn: () => api.get<AutomationRun[]>(`/projects/${id}/automation/runs`),
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === "queued" || r.status === "running") ? 2000 : false),
+  });
+
+export const useRun = (id: string, runId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "run", runId],
+    queryFn: () => api.get<RunDetail>(`/projects/${id}/automation/runs/${runId}`),
+    enabled: !!runId,
+    refetchInterval: (q) => live(q.state.data?.status, ["queued", "running"]),
+  });
+
+export const useExploreSessions = (id: string) =>
+  useQuery({
+    queryKey: ["project", id, "explore"],
+    queryFn: () => api.get<ExploreSession[]>(`/projects/${id}/automation/explore`),
+    refetchInterval: (q) =>
+      q.state.data?.some((s) => ["queued", "running", "awaiting_approval"].includes(s.status)) ? 2000 : false,
+  });
+
+export const useExploreSession = (id: string, sessionId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "explore-session", sessionId],
+    queryFn: () => api.get<ExploreSession>(`/projects/${id}/automation/explore/${sessionId}`),
+    enabled: !!sessionId,
+    refetchInterval: (q) => live(q.state.data?.status, ["queued", "running", "awaiting_approval"]),
   });

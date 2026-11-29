@@ -94,6 +94,21 @@ Without the worker, uploads stay "Queued". Several workers can run at once. The 
 - **OCR.** Install Tesseract to read scanned PDF pages and images: `winget install UB-Mannheim.TesseractOCR` (admin), `apt install tesseract-ocr`, or `brew install tesseract`. It is detected automatically; set `TESSERACT_CMD` if it is not on PATH. Then use **Reprocess** on documents uploaded earlier.
 - **AI evals** (spend real tokens): `LLM_PROVIDER=anthropic uv run python scripts/run_evals.py`.
 
+### Automation sandbox (optional)
+
+Scripts written by the AI (or by people) never run on the API or worker host. They run in a throwaway container
+built from `automation/playwright`.
+
+1. Install Podman (or Docker) on the machine that runs the worker. On Windows: `winget install RedHat.Podman`,
+   then `podman machine init` and `podman machine start` (no admin rights needed once installed).
+2. Build the runner image from the repository root:
+   `podman build -t aiqa-playwright-runner:1.65.1 automation/playwright` (or `docker build ...`).
+3. In `backend/.env` set `SANDBOX_ENGINE=podman` (or `docker`). With Docker on Linux also set
+   `SANDBOX_HOST_ALIAS=host.docker.internal`. Restart the API and worker.
+4. In a project, a project admin adds an environment under **Automation › Environments** and authorizes it.
+
+Without it, scripts can still be generated, written, reviewed and downloaded; running and exploring say they are off.
+
 ### Frontend
 
 ```bash
@@ -122,7 +137,12 @@ Backend (`backend/.env`, or the root `.env` for Compose):
 | `STORAGE_LOCAL_DIR` | `./storage` | Where uploaded files are written |
 | `MAX_UPLOAD_MB` | `25` | Per-file upload limit |
 | `MAX_VIDEO_MB` | `200` | Per-file limit for screen recordings on bug reports |
-| `ENCRYPTION_KEY` | empty | Fernet key that encrypts stored Figma tokens. Without it, connecting Figma is refused. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; keep it stable (changing it means reconnecting Figma) |
+| `SANDBOX_ENGINE` | `none` | `podman` or `docker` turns on script runs and the explore agent |
+| `SANDBOX_IMAGE` | `aiqa-playwright-runner:1.65.1` | Runner image built from `automation/playwright` |
+| `SANDBOX_TIMEOUT_SECONDS` / `SANDBOX_MEMORY` / `SANDBOX_CPUS` | `900` / `2g` / `2` | Per-run limits |
+| `SANDBOX_HOST_ALIAS` | `host.containers.internal` | How a container reaches `localhost` targets (`host.docker.internal` for Docker) |
+| `EXPLORE_MAX_STEPS` / `EXPLORE_APPROVAL_TIMEOUT_SECONDS` | `25` / `600` | Explore agent limits |
+| `ENCRYPTION_KEY` | empty | Fernet key that encrypts stored Figma tokens and environment secrets. Without it, connecting Figma is refused. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; keep it stable (changing it means reconnecting Figma) |
 | `MAX_FAILED_LOGINS` / `LOCKOUT_MINUTES` | `10` / `15` | Account lockout |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `5` | Per IP and per email |
 | `LLM_PROVIDER` | `none` | `anthropic`, `openai`, `ollama`, or `none` (AI off) |

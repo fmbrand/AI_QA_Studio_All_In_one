@@ -19,6 +19,7 @@ const TABS = [
   { segment: "gaps", label: "Gaps" },
   { segment: "test-cases", label: "Test cases" },
   { segment: "bugs", label: "Bug reports" },
+  { segment: "automation", label: "Automation" },
   { segment: "documents", label: "Documents" },
   { segment: "knowledge", label: "Knowledge search" },
   { segment: "modules", label: "Modules" },
@@ -27,9 +28,6 @@ const TABS = [
   { segment: "settings", label: "Settings" },
 ];
 
-const UPCOMING = [
-  { label: "Automation", phase: 4 },
-];
 
 export default function ProjectLayout({ children }: { children: React.ReactNode }) {
   const { projectId } = useParams<{ projectId: string }>();
@@ -111,17 +109,6 @@ export default function ProjectLayout({ children }: { children: React.ReactNode 
               </li>
             );
           })}
-          {UPCOMING.map((t) => (
-            <li key={t.label}>
-              <span
-                className="inline-block cursor-not-allowed px-3 py-2 text-sm text-muted-foreground/60"
-                title={`Arrives in Phase ${t.phase}`}
-                aria-disabled="true"
-              >
-                {t.label}
-              </span>
-            </li>
-          ))}
         </ul>
       </nav>
       {children}
