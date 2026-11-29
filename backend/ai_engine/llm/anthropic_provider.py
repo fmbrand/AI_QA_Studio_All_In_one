@@ -7,6 +7,7 @@
   safety-classifier decline is retried on a suitable model inside the same call.
 """
 
+import base64
 import json
 from typing import Any
 
@@ -15,6 +16,14 @@ import anthropic
 from .base import LLMError, LLMRequest, LLMResult
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+def _content(request: LLMRequest) -> str | list[dict[str, Any]]:
+    if not request.images:
+        return request.user
+    images = [{"type": "image", "source": {"type": "base64", "media_type": mt, "data": base64.b64encode(data).decode()}}
+              for mt, data in request.images]  # fmt: skip
+    return [*images, {"type": "text", "text": request.user}]
 
 
 class AnthropicProvider:
@@ -40,7 +49,7 @@ class AnthropicProvider:
             "model": self.model,
             "max_tokens": request.max_output_tokens,
             "system": request.system,
-            "messages": [{"role": "user", "content": request.user}],
+            "messages": [{"role": "user", "content": _content(request)}],
             "output_config": {
                 "effort": self.effort,
                 "format": {"type": "json_schema", "schema": request.schema},

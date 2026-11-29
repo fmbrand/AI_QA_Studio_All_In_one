@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import DocumentVersion, Job
-from app.services import context, requirements
+from app.services import bugs, context, designs, gaps, requirements, test_cases
 from app.worker.runner import JobError, Report, handler
 
 
@@ -53,3 +53,50 @@ ingest_document.on_failure = _mark_failed  # type: ignore[attr-defined]
 @handler(requirements.EXTRACTION_JOB)
 def extract_requirements(db: Session, job: Job, report: Report) -> dict[str, Any]:
     return requirements.run_extraction(db, job, report)
+
+
+# ---- Phase 3 ------------------------------------------------------------------------------------
+
+
+def _fail_screens(db: Session, job: Job) -> None:
+    """A failed analysis job must not leave screens stuck in 'analyzing'."""
+    from sqlalchemy import update
+
+    from app.models import DesignScreen
+
+    stmt = update(DesignScreen).where(DesignScreen.project_id == job.project_id, DesignScreen.status == "analyzing")
+    if job.input.get("screen_ids"):
+        stmt = stmt.where(DesignScreen.id.in_([uuid.UUID(s) for s in job.input["screen_ids"]]))
+    elif job.input.get("figma_file_id"):
+        stmt = stmt.where(DesignScreen.figma_file_id == uuid.UUID(job.input["figma_file_id"]))
+    db.execute(stmt.values(status="failed", error=job.error))
+
+
+@handler(designs.ANALYSIS_JOB)
+def analyze_designs(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return designs.run_analysis(db, job, report)
+
+
+@handler(designs.IMPORT_JOB)
+def import_designs(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return designs.run_import(db, job, report)
+
+
+@handler(gaps.JOB)
+def analyze_gaps(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return gaps.run(db, job, report)
+
+
+@handler(test_cases.JOB)
+def generate_test_cases(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return test_cases.run_generation(db, job, report)
+
+
+@handler(bugs.JOB)
+def generate_bug(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return bugs.run(db, job, report)
+
+
+analyze_designs.on_failure = _fail_screens  # type: ignore[attr-defined]
+import_designs.on_failure = _fail_screens  # type: ignore[attr-defined]
+generate_bug.on_failure = bugs.mark_failed  # type: ignore[attr-defined]

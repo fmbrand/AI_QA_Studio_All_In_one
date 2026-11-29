@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     storage_driver: Literal["local"] = "local"
     storage_local_dir: Path = Path("./storage")
     max_upload_mb: int = 25
+    max_video_mb: int = 200  # bug-report screen recordings
     signed_url_seconds: int = 300
 
     # Worker
@@ -58,6 +59,11 @@ class Settings(BaseSettings):
     embedding_provider: Literal["fastembed", "hash"] = "fastembed"
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_cache_dir: Path | None = None
+
+    # Secrets stored in the database (Figma tokens) are encrypted with this Fernet key.
+    # Generate one: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    encryption_key: SecretStr | None = None
+    figma_api_url: str = "https://api.figma.com"
 
     # Context engine
     tesseract_cmd: str | None = None  # auto-detected when unset

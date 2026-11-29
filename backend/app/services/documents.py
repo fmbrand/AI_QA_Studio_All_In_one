@@ -20,7 +20,7 @@ from app.integrations.storage import get_storage
 from app.models import DocumentExtraction, DocumentVersion, Job, UploadedDocument, User
 from app.repositories.access import ProjectAccess
 from app.services import activity, jobs
-from app.services.filetypes import FileType, detect, safe_filename
+from app.services.filetypes import DOCUMENT_FAMILIES, FileType, detect, safe_filename
 from app.services.modules import get_module
 from app.services.projects import ensure_active
 
@@ -39,9 +39,11 @@ class StagedFile:
         self.path.unlink(missing_ok=True)
 
 
-async def stage_upload(upload: UploadFile) -> StagedFile:
+async def stage_upload(upload: UploadFile, families: frozenset[str] = DOCUMENT_FAMILIES) -> StagedFile:
     """Copy the upload to a temp file while hashing it; enforce the size limit and the type check."""
-    limit = get_settings().max_upload_bytes
+    settings = get_settings()
+    max_mb = settings.max_video_mb if "video" in families else settings.max_upload_mb
+    limit = max_mb * 1024 * 1024
     digest = hashlib.sha256()
     size = 0
     tmp = tempfile.NamedTemporaryFile(delete=False, prefix="upload-", suffix=".bin")  # noqa: SIM115
@@ -51,13 +53,13 @@ async def stage_upload(upload: UploadFile) -> StagedFile:
             while chunk := await upload.read(1024 * 1024):
                 size += len(chunk)
                 if size > limit:
-                    raise AppError(413, "file_too_large", f"Files must be {get_settings().max_upload_mb} MB or smaller")
+                    raise AppError(413, "file_too_large", f"Files must be {max_mb} MB or smaller")
                 digest.update(chunk)
                 tmp.write(chunk)
         if size == 0:
             raise AppError(422, "empty_file", "The file is empty")
         filename = safe_filename(upload.filename or "upload")
-        ftype = detect(filename, path)
+        ftype = detect(filename, path, families)
     except BaseException:
         path.unlink(missing_ok=True)
         raise

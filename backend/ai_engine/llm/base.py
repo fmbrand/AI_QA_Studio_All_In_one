@@ -34,6 +34,8 @@ class LLMRequest:
     schema: dict[str, Any]
     schema_name: str
     max_output_tokens: int = 16000
+    # Screenshots for vision tasks: (media type, bytes), sent before the text.
+    images: list[tuple[str, bytes]] = field(default_factory=list)
 
 
 class LLMProvider(Protocol):

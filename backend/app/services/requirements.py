@@ -9,7 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from ai_engine.embeddings import cosine
-from ai_engine.grounding import SourceChunk, ground
+from ai_engine.grounding import Source, chunk_source, ground
 from ai_engine.llm.base import LLMRequest
 from ai_engine.prompts import requirement_extraction as prompt
 from app.core.config import get_settings
@@ -351,13 +351,12 @@ def run_extraction(db: Session, job: Job, report: Any) -> dict[str, Any]:
     dropped_citations = discarded = 0
     for number, window in enumerate(windows, start=1):
         report(f"Reading sources ({number} of {len(windows)})", 10 + int(70 * (number - 1) / len(windows)))
-        chunk_map: dict[str, SourceChunk] = {}
+        chunk_map: dict[str, Source] = {}
         blocks = []
         for index, row in enumerate(window, start=1):
             chunk, title = row[0], row[1]
             sid = f"S{index}"
-            chunk_map[sid] = SourceChunk(sid, str(chunk.id), str(chunk.document_id), str(chunk.document_version_id),
-                                         title, chunk.page, chunk.sheet, chunk.char_start, chunk.content)  # fmt: skip
+            chunk_map[sid] = chunk_source(sid, chunk, title)
             blocks.append(prompt.SourceBlock(sid, title, chunk.page, chunk.sheet, chunk.content))
         request = LLMRequest(
             system=prompt.SYSTEM,
@@ -369,7 +368,7 @@ def run_extraction(db: Session, job: Job, report: Any) -> dict[str, Any]:
         )  # fmt: skip
         output, generation_id = ai_runtime.run_structured(
             db, output_model=prompt.ExtractionOutput, request=request, task=prompt.TASK, prompt_version=pv,
-            project_id=project.id, job_id=job.id, retrieved_chunk_ids=[c.chunk_id for c in chunk_map.values()],
+            project_id=project.id, job_id=job.id, retrieved_chunk_ids=[c.ref["chunk_id"] for c in chunk_map.values()],
         )  # fmt: skip
         generation_ids.append(generation_id)
         result = ground(output.requirements, chunk_map)

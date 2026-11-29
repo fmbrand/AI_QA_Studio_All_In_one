@@ -9,7 +9,7 @@ from ai_engine.documents.chunking import chunk_document
 from ai_engine.documents.ocr import OCR, find_tesseract
 from ai_engine.documents.parsers import ParsedDocument, Segment, parse_csv, parse_file, parse_json, parse_text
 from ai_engine.embeddings import HashEmbedder, cosine
-from ai_engine.grounding import SourceChunk, ground
+from ai_engine.grounding import Source, ground
 from ai_engine.llm.schema import strict_schema
 from ai_engine.prompts import requirement_extraction as prompt
 from tests.files import make_docx, make_pdf, make_png, make_xlsx
@@ -142,8 +142,10 @@ def test_hash_embedder_is_deterministic_and_normalised() -> None:
 # ---- grounding ----------------------------------------------------------------------------------
 
 
-def _chunk(sid: str, text: str, start: int = 100) -> SourceChunk:
-    return SourceChunk(sid, f"chunk-{sid}", "doc-1", "ver-1", "Booking spec", 3, None, start, text)
+def _chunk(sid: str, text: str, start: int = 100) -> Source:
+    return Source(
+        sid, text, {"document_title": "Booking spec", "page": 3, "chunk_id": f"chunk-{sid}"}, char_start=start
+    )
 
 
 def _req(citations: list[tuple[str, str]], title: str = "Customer can book a slot") -> prompt.ExtractedRequirement:

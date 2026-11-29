@@ -1,6 +1,7 @@
 """Wiring between app settings and the ai_engine: which LLM, embedder and OCR are active, plus the one
 place where model calls happen (logged to ai_generations, with one repair attempt on invalid output)."""
 
+import dataclasses
 import time
 import uuid
 from typing import Any, TypeVar
@@ -163,13 +164,13 @@ def run_structured(
             db.commit()
             if attempt == 2:
                 raise LLMError("The model's answer did not match the expected format twice.", retryable=False) from exc
-            attempt_request = LLMRequest(
-                system=request.system,
-                user=request.user + "\n\nYour previous answer did not match the required JSON schema:\n"
-                + str(exc)[:2000] + "\nReturn a corrected answer.",
-                schema=request.schema, schema_name=request.schema_name,
-                max_output_tokens=request.max_output_tokens,
-            )  # fmt: skip
+            attempt_request = dataclasses.replace(  # keeps images and limits
+                request,
+                user=request.user
+                + "\n\nYour previous answer did not match the required JSON schema:\n"
+                + str(exc)[:2000]
+                + "\nReturn a corrected answer.",
+            )
             continue
         generation.status = "succeeded"
         db.add(generation)

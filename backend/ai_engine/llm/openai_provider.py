@@ -1,10 +1,21 @@
 """OpenAI, and any OpenAI-compatible server such as Ollama, via the official OpenAI Python SDK."""
 
+import base64
 import json
 
 import openai
 
 from .base import LLMError, LLMRequest, LLMResult
+
+
+def _content(request: LLMRequest) -> str | list[dict[str, object]]:
+    if not request.images:
+        return request.user
+    parts: list[dict[str, object]] = [
+        {"type": "image_url", "image_url": {"url": f"data:{mt};base64,{base64.b64encode(data).decode()}"}}
+        for mt, data in request.images
+    ]
+    return [*parts, {"type": "text", "text": request.user}]
 
 
 class OpenAICompatibleProvider:
@@ -30,7 +41,7 @@ class OpenAICompatibleProvider:
                 max_completion_tokens=request.max_output_tokens,
                 messages=[
                     {"role": "system", "content": request.system},
-                    {"role": "user", "content": request.user},
+                    {"role": "user", "content": _content(request)},
                 ],
                 response_format={
                     "type": "json_schema",

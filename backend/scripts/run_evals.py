@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from ai_engine.documents.chunking import chunk_document  # noqa: E402
 from ai_engine.documents.parsers import parse_text  # noqa: E402
-from ai_engine.grounding import SourceChunk, ground  # noqa: E402
+from ai_engine.grounding import Source, ground  # noqa: E402
 from ai_engine.llm.base import LLMRequest  # noqa: E402
 from ai_engine.llm.registry import build_provider  # noqa: E402
 from ai_engine.prompts import requirement_extraction as prompt  # noqa: E402
@@ -37,7 +37,7 @@ def run_case(provider, name: str, text: str) -> tuple[list[prompt.ExtractedRequi
     chunk_map, blocks = {}, []
     for i, c in enumerate(chunks, start=1):
         sid = f"S{i}"
-        chunk_map[sid] = SourceChunk(sid, f"c{i}", "doc", "ver", name, c.page, c.sheet, c.start, c.text)
+        chunk_map[sid] = Source(sid, c.text, {"type": "document", "document_title": name}, char_start=c.start)
         blocks.append(prompt.SourceBlock(sid, name, c.page, c.sheet, c.text))
     request = LLMRequest(
         system=prompt.SYSTEM,

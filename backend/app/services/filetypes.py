@@ -28,7 +28,14 @@ TYPES: dict[str, FileType] = {
     ".jpg": FileType(".jpg", "image/jpeg", "image"),
     ".jpeg": FileType(".jpeg", "image/jpeg", "image"),
     ".webp": FileType(".webp", "image/webp", "image"),
+    ".mp4": FileType(".mp4", "video/mp4", "video"),
+    ".mov": FileType(".mov", "video/quicktime", "video"),
+    ".webm": FileType(".webm", "video/webm", "video"),
 }
+
+DOCUMENT_FAMILIES = frozenset({"pdf", "office", "csv", "text", "json", "image"})
+IMAGE_FAMILIES = frozenset({"image"})
+EVIDENCE_FAMILIES = frozenset({"image", "video"})
 
 MAX_UNPACKED_BYTES = 200 * 1024 * 1024  # zip-bomb guard for DOCX/XLSX
 
@@ -50,12 +57,14 @@ def _is_utf8_text(head: bytes) -> bool:
     return True
 
 
-def detect(filename: str, path: Path) -> FileType:
-    """Return the file type, or raise 415 when the extension is not allowed or the content disagrees."""
+def detect(filename: str, path: Path, families: frozenset[str] = DOCUMENT_FAMILIES) -> FileType:
+    """Return the file type, or raise 415 when the extension is not allowed here or the content disagrees."""
     ext = Path(filename).suffix.lower()
     ftype = TYPES.get(ext)
-    if ftype is None:
-        raise _unsupported(f"Files of type “{ext or 'unknown'}” are not supported")
+    if ftype is None or ftype.family not in families:
+        allowed = sorted(e for e, t in TYPES.items() if t.family in families)
+        raise AppError(415, "unsupported_file_type", f"Files of type “{ext or 'unknown'}” are not supported here",
+                       extra={"allowed_extensions": allowed})  # fmt: skip
     with path.open("rb") as fh:
         head = fh.read(8192)
     mismatch = _unsupported(f"The file content does not match its “{ext}” extension")
@@ -66,6 +75,10 @@ def detect(filename: str, path: Path) -> FileType:
     if ftype.content_type == "image/jpeg" and not head.startswith(b"\xff\xd8\xff"):
         raise mismatch
     if ftype.extension == ".webp" and not (head[:4] == b"RIFF" and head[8:12] == b"WEBP"):
+        raise mismatch
+    if ftype.extension in (".mp4", ".mov") and head[4:8] != b"ftyp":
+        raise mismatch
+    if ftype.extension == ".webm" and not head.startswith(bytes([0x1A, 0x45, 0xDF, 0xA3])):  # EBML header
         raise mismatch
     if ftype.family == "office":
         if not head.startswith(b"PK\x03\x04") or not zipfile.is_zipfile(path):

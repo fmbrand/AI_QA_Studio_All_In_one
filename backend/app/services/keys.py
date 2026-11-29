@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import KeyCounter
 
-PREFIXES = {"requirement": "REQ-"}
+PREFIXES = {"requirement": "REQ-", "gap": "GAP-", "test_case": "TC_", "bug": "BUG-"}
 
 
 def next_key(db: Session, project_id: uuid.UUID, scope: str) -> str:

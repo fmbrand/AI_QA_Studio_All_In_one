@@ -3,13 +3,26 @@
 from app.models.activity import ActivityLog
 from app.models.ai import AIGeneration, AIPromptVersion
 from app.models.context import ContextChunk
+from app.models.design import DesignComponent, DesignScreen, FigmaConnection, FigmaFile
 from app.models.document import DocumentExtraction, DocumentVersion, UploadedDocument
 from app.models.job import Job
 from app.models.project import Module, ModuleConnection, Project, ProjectMember, Role
+from app.models.qa import Attachment, BugReport, Gap, GapAnalysis, TestCase, TestCaseVersion, TestSuite
 from app.models.requirement import KeyCounter, Requirement, RequirementVersion
 from app.models.user import RefreshToken, User
 
 __all__ = [
+    "Attachment",
+    "BugReport",
+    "DesignComponent",
+    "DesignScreen",
+    "FigmaConnection",
+    "FigmaFile",
+    "Gap",
+    "GapAnalysis",
+    "TestCase",
+    "TestCaseVersion",
+    "TestSuite",
     "AIGeneration",
     "AIPromptVersion",
     "ActivityLog",

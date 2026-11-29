@@ -16,6 +16,7 @@ os.environ.setdefault("MAX_UPLOAD_MB", "1")
 # Tests never download models or call real AI providers; individual tests install scripted fakes.
 os.environ["EMBEDDING_PROVIDER"] = "hash"
 os.environ["LLM_PROVIDER"] = "none"
+os.environ.setdefault("ENCRYPTION_KEY", "kD3rU1fNnQz0dW8bJkzQv0uHq9XxSx3m2c6T0bq4a5Y=")  # test-only Fernet key
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402
