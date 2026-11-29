@@ -6,7 +6,12 @@ import { api } from "./api";
 import type {
   AIStatus,
   Activity,
+  BugReport,
   Dashboard,
+  DesignScreen,
+  DesignScreenDetail,
+  FigmaStatus,
+  Gap,
   DocumentDetail,
   Extraction,
   Job,
@@ -20,6 +25,9 @@ import type {
   RequirementDetail,
   RequirementDiff,
   Role,
+  TestCase,
+  TestCaseDetail,
+  TestSuite,
 } from "./types";
 
 export const keys = {
@@ -165,4 +173,60 @@ export const useRequirementDiff = (id: string, reqId: string, a: number | null, 
     queryFn: ({ signal }) =>
       api.get<RequirementDiff>(`/projects/${id}/requirements/${reqId}/diff?from=${a}&to=${b}`, signal),
     enabled: a !== null && b !== null,
+  });
+
+// ---- Phase 3 ------------------------------------------------------------------------------------
+
+type Filters = Record<string, string | undefined>;
+const list = <T,>(path: string, filters: Filters) => api.get<T[]>(`${path}${qs({ ...filters, limit: "200" })}`);
+
+export const useFigma = (id: string) =>
+  useQuery({ queryKey: ["project", id, "figma"], queryFn: ({ signal }) => api.get<FigmaStatus>(`/projects/${id}/figma`, signal) });
+
+export const useScreens = (id: string, filters: Filters = {}) =>
+  useQuery({
+    queryKey: ["project", id, "screens", filters],
+    queryFn: () => api.get<DesignScreen[]>(`/projects/${id}/design-screens${qs(filters)}`),
+    refetchInterval: (query) => (query.state.data?.some((s) => s.status === "analyzing") ? 2000 : false),
+  });
+
+export const useScreen = (id: string, screenId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "screen", screenId],
+    queryFn: ({ signal }) => api.get<DesignScreenDetail>(`/projects/${id}/design-screens/${screenId}`, signal),
+    enabled: !!screenId,
+  });
+
+export const useGaps = (id: string, filters: Filters = {}) =>
+  useQuery({ queryKey: ["project", id, "gaps", filters], queryFn: () => list<Gap>(`/projects/${id}/gaps`, filters) });
+
+export const useTestCases = (id: string, filters: Filters = {}) =>
+  useQuery({
+    queryKey: ["project", id, "test-cases", filters],
+    queryFn: () => list<TestCase>(`/projects/${id}/test-cases`, filters),
+  });
+
+export const useTestCase = (id: string, caseId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "test-case", caseId],
+    queryFn: ({ signal }) => api.get<TestCaseDetail>(`/projects/${id}/test-cases/${caseId}`, signal),
+    enabled: !!caseId,
+  });
+
+export const useSuites = (id: string) =>
+  useQuery({ queryKey: ["project", id, "suites"], queryFn: () => api.get<TestSuite[]>(`/projects/${id}/test-suites`) });
+
+export const useBugs = (id: string, filters: Filters = {}) =>
+  useQuery({
+    queryKey: ["project", id, "bugs", filters],
+    queryFn: () => list<BugReport>(`/projects/${id}/bugs`, filters),
+    refetchInterval: (query) => (query.state.data?.some((b) => b.status === "generating") ? 2000 : false),
+  });
+
+export const useBug = (id: string, bugId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "bug", bugId],
+    queryFn: ({ signal }) => api.get<BugReport>(`/projects/${id}/bugs/${bugId}`, signal),
+    enabled: !!bugId,
+    refetchInterval: (query) => (query.state.data?.status === "generating" ? 2000 : false),
   });

@@ -153,6 +153,11 @@ def test_figma_import_without_ai_stores_frames_pending(
         ("Checkout", "figma", "pending"),
         ("Empty cart", "figma", "pending"),
     ]
+    url = f"/api/v1/projects/{pid}/design-screens/{screens[0]['id']}"
+    manual = {"name": "Pay now", "type": "button", "basis": "observed"}
+    edited = owner.patch(url, json={"components": [manual]}, headers={"If-Match": '"1"'}).json()["data"]
+    assert edited["status"] == "draft", "with no model, an analysis written by hand can still be reviewed"
+    assert owner.post(f"{url}/approve", headers={"If-Match": '"2"'}).json()["data"]["status"] == "approved"
 
 
 def test_figma_import_analyzes_with_images_and_text_layers(

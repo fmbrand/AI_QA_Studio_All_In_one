@@ -2,7 +2,16 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 import type {
+  Basis,
+  BugPriority,
+  ComponentType,
   DocumentKind,
+  EvidenceRef,
+  GapCategory,
+  GapStatus,
+  ScreenStatus,
+  Severity,
+  TestType,
   Platform,
   Priority,
   ProcessingStatus,
@@ -150,4 +159,81 @@ export function sourceLocation(ref: { page: number | null; sheet: string | null 
   if (ref.page) return `page ${ref.page}`;
   if (ref.sheet) return `sheet ${ref.sheet}`;
   return "";
+}
+
+// ---- Phase 3 labels ----------------------------------------------------------------------------
+
+const titleCase = (v: string) => v[0].toUpperCase() + v.slice(1).replaceAll("_", " ");
+
+export const COMPONENT_TYPES: ComponentType[] = [
+  "input", "button", "dropdown", "date_picker", "checkbox", "radio", "toggle", "table", "list", "card", "modal",
+  "bottom_sheet", "navigation", "tab", "text", "image", "link", "other",
+];
+
+export const BASIS_LABELS: Record<Basis, string> = {
+  observed: "Observed",
+  inferred: "Inferred",
+  unknown: "Unknown",
+};
+
+export const SCREEN_STATUS_LABELS: Record<ScreenStatus, string> = {
+  pending: "Not analysed",
+  analyzing: "Analysing",
+  draft: "Draft",
+  approved: "Approved",
+  failed: "Failed",
+};
+
+export const GAP_STATUS_LABELS: Record<GapStatus, string> = {
+  open: "Open",
+  under_review: "Under review",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  resolved: "Resolved",
+};
+
+const GAP_CATEGORIES: GapCategory[] = [
+  "missing_requirement", "missing_validation", "missing_ui_state", "missing_error_handling",
+  "inconsistent_requirement", "conflicting_rule", "missing_edge_case", "cross_module_impact", "security_permission",
+  "workflow_gap", "data_consistency",
+];
+export const GAP_CATEGORY_LABELS = Object.fromEntries(GAP_CATEGORIES.map((c) => [c, titleCase(c)])) as Record<
+  GapCategory,
+  string
+>;
+
+const TEST_TYPES: TestType[] = [
+  "positive", "negative", "boundary", "equivalence", "edge_case", "ui", "functional", "api", "integration",
+  "regression", "permission", "cross_module",
+];
+export const TEST_TYPE_LABELS = Object.fromEntries(
+  TEST_TYPES.map((t) => [t, t === "ui" ? "UI" : t === "api" ? "API" : titleCase(t)]),
+) as Record<TestType, string>;
+
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  blocker: "Blocker",
+  critical: "Critical",
+  major: "Major",
+  minor: "Minor",
+  trivial: "Trivial",
+};
+
+export const BUG_PRIORITIES: BugPriority[] = ["P0", "P1", "P2", "P3"];
+
+export const BUG_FIELD_LABELS: Record<string, string> = {
+  steps: "Steps to reproduce",
+  preconditions: "Preconditions",
+  environment: "Environment",
+  expected_result: "Expected result",
+  actual_result: "Actual result",
+  severity: "Severity",
+  priority: "Priority",
+};
+
+/** Short "where it came from" text for a cited source. */
+export function evidenceLabel(ref: EvidenceRef): string {
+  if (ref.type === "requirement" || ref.type === "gap") return ref.key ?? ref.type;
+  if (ref.type === "design") return `${ref.screen} › ${ref.component}`;
+  const where = sourceLocation({ page: ref.page ?? null, sheet: ref.sheet ?? null });
+  return `${ref.document_title}${where ? `, ${where}` : ""}`;
 }

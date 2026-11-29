@@ -15,6 +15,10 @@ import { cn, PLATFORM_LABELS } from "@/lib/utils";
 const TABS = [
   { segment: "", label: "Overview" },
   { segment: "requirements", label: "Requirements" },
+  { segment: "designs", label: "Designs" },
+  { segment: "gaps", label: "Gaps" },
+  { segment: "test-cases", label: "Test cases" },
+  { segment: "bugs", label: "Bug reports" },
   { segment: "documents", label: "Documents" },
   { segment: "knowledge", label: "Knowledge search" },
   { segment: "modules", label: "Modules" },
@@ -24,10 +28,6 @@ const TABS = [
 ];
 
 const UPCOMING = [
-  { label: "Figma designs", phase: 3 },
-  { label: "Gap analysis", phase: 3 },
-  { label: "Test cases", phase: 3 },
-  { label: "Bug reports", phase: 3 },
   { label: "Automation", phase: 4 },
 ];
 

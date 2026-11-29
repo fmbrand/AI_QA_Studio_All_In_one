@@ -318,3 +318,222 @@ export interface ExtractionResult {
   model_calls: number;
   windows: number;
 }
+
+// ---- Phase 3: designs, gaps, test cases, bug reports ------------------------------------------
+
+export type Basis = "observed" | "inferred" | "unknown";
+export type StateShown = "shown" | "not_shown" | "unknown";
+export type ScreenStatus = "pending" | "analyzing" | "draft" | "approved" | "failed";
+export type ComponentType = "input" | "button" | "dropdown" | "date_picker" | "checkbox" | "radio" | "toggle" | "table" | "list" | "card" | "modal" | "bottom_sheet" | "navigation" | "tab" | "text" | "image" | "link" | "other";
+
+export interface FigmaFrame {
+  node_id: string;
+  name: string;
+  page: string;
+}
+
+export interface FigmaFile {
+  id: string;
+  file_key: string;
+  name: string;
+  last_modified: string | null;
+  frames: FigmaFrame[];
+}
+
+export interface FigmaStatus {
+  connected: boolean;
+  handle: string | null;
+  connected_at: string | null;
+  files: FigmaFile[];
+}
+
+export interface DesignComponent {
+  id?: string;
+  name: string;
+  type: ComponentType;
+  basis: Basis;
+  expected_behavior: string;
+  user_actions: string[];
+  validations: string[];
+  edge_cases: string[];
+  missing_information: string[];
+}
+
+export interface DesignScreen {
+  id: string;
+  project_id: string;
+  module_id: string | null;
+  source: "upload" | "figma";
+  figma_node_id: string | null;
+  name: string;
+  position: number;
+  filename: string | null;
+  status: ScreenStatus;
+  summary: string;
+  /** Empty until the screen is analysed. */
+  states: { loading: StateShown; empty: StateShown; error: StateShown } | Record<string, never>;
+  flows: string[];
+  open_questions: string[];
+  error: string | null;
+  version: number;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  component_count: number;
+  unknown_count: number;
+}
+
+export interface DesignScreenDetail extends DesignScreen {
+  components: DesignComponent[];
+}
+
+/** Where an AI statement came from; always carries the verified quote. */
+export interface EvidenceRef {
+  type: "requirement" | "design" | "gap" | "document";
+  quote: string;
+  key?: string;
+  requirement_id?: string;
+  screen?: string;
+  component?: string;
+  document_title?: string;
+  page?: number | null;
+  sheet?: string | null;
+}
+
+export type GapStatus = "open" | "under_review" | "accepted" | "rejected" | "resolved";
+export type GapCategory = "missing_requirement" | "missing_validation" | "missing_ui_state" | "missing_error_handling" | "inconsistent_requirement" | "conflicting_rule" | "missing_edge_case" | "cross_module_impact" | "security_permission" | "workflow_gap" | "data_consistency";
+
+export interface Gap {
+  id: string;
+  key: string;
+  analysis_id: string | null;
+  module_id: string | null;
+  feature: string | null;
+  category: GapCategory;
+  title: string;
+  description: string;
+  impact: string;
+  suggestion: string;
+  priority: Priority;
+  confidence: "high" | "medium" | "low" | null;
+  basis: "confirmed" | "assumption";
+  evidence: EvidenceRef[];
+  status: GapStatus;
+  resolution_note: string | null;
+  possible_duplicate_key: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GapRunResult {
+  created: number;
+  discarded_unevidenced: number;
+  merged_duplicates: number;
+  possible_duplicates: number;
+  model_calls: number;
+}
+
+export type TestType = "positive" | "negative" | "boundary" | "equivalence" | "edge_case" | "ui" | "functional" | "api" | "integration" | "regression" | "permission" | "cross_module";
+export type TestCaseStatus = "draft" | "approved" | "rejected";
+
+export interface TestCaseVersion {
+  id: string;
+  version: number;
+  module_id: string | null;
+  title: string;
+  expected_result: string;
+  test_type: TestType;
+  priority: Priority;
+  user_role: string | null;
+  preconditions: string;
+  steps: string[];
+  source_refs: EvidenceRef[];
+  origin: "ai" | "manual" | "edit";
+  confidence: "high" | "medium" | "low" | null;
+  change_reason: string | null;
+  created_at: string;
+}
+
+export interface TestCase {
+  id: string;
+  key: string;
+  suite_id: string | null;
+  status: TestCaseStatus;
+  current_version_no: number;
+  approved_version_no: number | null;
+  possible_duplicate_key: string | null;
+  rejection_reason: string | null;
+  created_at: string;
+  updated_at: string;
+  current: TestCaseVersion;
+}
+
+export interface TestCaseDetail extends TestCase {
+  versions: TestCaseVersion[];
+}
+
+export interface TestSuite {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface TestCaseInput {
+  title: string;
+  expected_result: string;
+  module_id: string | null;
+  test_type: TestType;
+  priority: Priority;
+  user_role: string | null;
+  preconditions: string;
+  steps: string[];
+}
+
+export interface GenerationResult {
+  created: number;
+  discarded_uncited: number;
+  discarded_format: number;
+  discarded_unanchored: number;
+  merged_duplicates: number;
+  possible_duplicates: number;
+}
+
+export type BugStyle = "professional" | "bug_report";
+export type Severity = "blocker" | "critical" | "major" | "minor" | "trivial";
+export type BugPriority = "P0" | "P1" | "P2" | "P3";
+
+export interface BugLine {
+  text: string;
+  basis: "reported" | "inferred";
+}
+
+export interface BugReport {
+  id: string;
+  key: string;
+  status: "generating" | "draft" | "final" | "failed";
+  style: BugStyle;
+  title: string;
+  module_id: string | null;
+  platform: string | null;
+  device: string | null;
+  reported_actual: string;
+  reported_notes: string;
+  description: string;
+  environment: string;
+  preconditions: BugLine[];
+  steps: BugLine[];
+  expected_result: string;
+  actual_result: string;
+  severity: Severity | null;
+  priority: BugPriority | null;
+  suggested_root_cause: string | null;
+  needs_confirmation: string[];
+  source_refs: EvidenceRef[];
+  error: string | null;
+  version: number;
+  job_id: string | null;
+  created_at: string;
+  updated_at: string;
+  attachments: { id: string; filename: string; content_type: string; size_bytes: number }[];
+}

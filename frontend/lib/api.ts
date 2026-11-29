@@ -135,6 +135,25 @@ export const api = {
   delete: (path: string) => request<void>(path, { method: "DELETE" }).then(() => undefined),
 };
 
+/** Fetch a non-JSON response (an export) with the session. */
+export async function fetchFile(path: string, body?: unknown): Promise<Response> {
+  const opts: RequestOptions = body === undefined ? {} : { method: "POST", body };
+  let res = await send(path, opts);
+  if (res.status === 401 && (await refreshSession())) res = await send(path, opts);
+  if (!res.ok) throw await toApiError(res);
+  return res;
+}
+
+/** Hand an export to the browser as a download, named as the server suggests. */
+export async function download(path: string, body?: unknown): Promise<void> {
+  const res = await fetchFile(path, body);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name ? decodeURIComponent(name) : "export" });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof TypeError) return "Cannot reach the server. Check that the API is running.";

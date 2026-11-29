@@ -1,4 +1,4 @@
-# User guide (Phases 1–2)
+# User guide (Phases 1–3)
 
 ## Account
 
@@ -56,6 +56,38 @@ In **Documents → Upload documents**, drop or choose files, pick a type (requir
 - Open a requirement to see its sources (quote, document, page), approve or reject it, or edit it. Editing never overwrites: it saves a new version, and an approved requirement goes back to **Draft** until someone approves the new version. **History** shows every version; **Compare** shows what changed.
 - A warning such as "similar to REQ-004" marks a likely duplicate. Compare before approving.
 - Filter by status, type, priority and module, search by key or text, and approve or reject several at once.
+
+## Designs (Figma Analyzer)
+
+**Designs** (or **Figma Analyzer** in the sidebar) holds the project's screens in flow order.
+
+- **Upload screenshots**: PNG, JPEG or WebP, up to 30 at a time. They keep the order you pick them in.
+- **Figma**: a project admin connects once with a Figma personal access token (in Figma: Settings › Security › Personal access tokens; read-only file access is enough). The token is stored encrypted and never shown again. Then paste a file link, tick the frames you want and **Import**.
+- With a language model configured, each screen is analysed into components, UI states (loading, empty, error), flows and open questions. Every component is marked **Observed** (visible), **Inferred** (the AI assumed it) or **Unknown** (the design does not say). Without a model, use **Edit** to describe the screen yourself.
+- Open a screen to see the image beside its analysis, correct it, and **Approve analysis**. Only approved screens are used for gaps and test cases. Editing an approved screen sends it back to draft.
+
+## Gaps
+
+**Gaps** lists what the requirements and designs leave undefined or contradict: missing validations, states, error handling, permissions, conflicting rules and more. **Run gap analysis** (needs a model) checks one module at a time.
+
+- Each gap quotes its evidence. **Confirmed** means the sources show it directly; **Assumption** is the AI's reading, so check it. Gaps without evidence are thrown away.
+- Move gaps through **Open → Under review → Accepted or Rejected → Resolved**, one at a time or in bulk. Accepted gaps are covered by the test case generator.
+
+## Test cases
+
+**Test cases** shows TC ID, Module, Title and Expected Result. Every title starts with "Verify that", and every case keeps a permanent ID such as `TC_001`.
+
+- **Add test case** to write one; **Generate with AI** to generate from approved requirements, approved designs and accepted gaps, by module, requirement, role or test type. Each generated case lists its sources; cases the AI cannot back with a source are dropped.
+- Edit a case to save a new version (history is kept), approve or reject it, or select several and approve them at once.
+- **Export** to Excel, CSV or PDF in the default four columns, or extended with steps, type, priority and sources. The export follows your filters, so filter by **Approved** to export only reviewed cases.
+
+## Bug reports
+
+**Bug reports** turns a bug title, plus whatever evidence you have, into a full report.
+
+- Only the title is required. Add the module, platform, device, what happened, notes, screenshots or a recording if you have them.
+- Steps the AI had to infer are labelled **inferred**, and anything not in your evidence is marked **Needs confirmation**. The AI suggests a root cause only when a project source supports it.
+- Choose the **Professional QA** or **[BUG] report** style, then **Copy** the report as Markdown or download it. Edit the report and untick fields once you have confirmed them; **Mark final** is available when nothing is left to confirm.
 
 ## Activity and dashboard
 

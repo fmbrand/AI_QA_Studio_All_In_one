@@ -285,6 +285,8 @@ def update_screen(db: Session, access: ProjectAccess, user: User, screen_id: uui
     screen.version += 1
     if screen.status == "approved":
         screen.status, screen.approved_at, screen.approved_by = "draft", None, None
+    elif screen.status in ("pending", "failed"):  # an analysis written by hand is reviewable like the AI's
+        screen.status, screen.error = "draft", None
     activity.record(
         db,
         project_id=access.project_id,

@@ -121,6 +121,8 @@ Backend (`backend/.env`, or the root `.env` for Compose):
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated web origins allowed to call the API |
 | `STORAGE_LOCAL_DIR` | `./storage` | Where uploaded files are written |
 | `MAX_UPLOAD_MB` | `25` | Per-file upload limit |
+| `MAX_VIDEO_MB` | `200` | Per-file limit for screen recordings on bug reports |
+| `ENCRYPTION_KEY` | empty | Fernet key that encrypts stored Figma tokens. Without it, connecting Figma is refused. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; keep it stable (changing it means reconnecting Figma) |
 | `MAX_FAILED_LOGINS` / `LOCKOUT_MINUTES` | `10` / `15` | Account lockout |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `5` | Per IP and per email |
 | `LLM_PROVIDER` | `none` | `anthropic`, `openai`, `ollama`, or `none` (AI off) |

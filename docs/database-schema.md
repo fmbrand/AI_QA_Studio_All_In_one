@@ -1,4 +1,4 @@
-# Database schema (Phases 1–2)
+# Database schema (Phases 1–3)
 
 PostgreSQL, managed only through Alembic migrations (`backend/app/database/migrations`). UUID v7 primary keys, `created_at`/`updated_at` timestamps, foreign keys with explicit `ON DELETE` behaviour. CI runs `alembic check` to fail on drift between models and migrations.
 
@@ -48,6 +48,16 @@ erDiagram
 | `key_counters` | Per-project key sequences | Primary key `(project_id, scope)`; incremented atomically with `INSERT … ON CONFLICT … RETURNING`; values are never reused |
 | `ai_prompt_versions` | Prompt versions as shipped | Unique `(task, version, template_hash)` |
 | `ai_generations` | One row per model call | `task`, `prompt_version_id`, `provider`, `model`, `status` ∈ succeeded, failed, invalid_output; `attempt`, tokens, `latency_ms`, `error`, `provider_request_id`, `retrieved_chunk_ids` |
+| `figma_connections` | One per project (Phase 3) | `token_encrypted` (Fernet), `figma_handle`; never returned by the API |
+| `figma_files` | Linked Figma files | `file_key`, `name`, `frames` JSON (node id, name, page) |
+| `design_screens` | A screenshot or imported frame | `source` ∈ upload, figma; `position` (flow order); `storage_key`; `status` ∈ pending, analyzing, draft, approved, failed; `summary`, `states`, `flows`, `open_questions`; `version`; `deleted_at` |
+| `design_components` | Components of a screen | `type`, `basis` ∈ observed, inferred, unknown; `expected_behavior`, `user_actions`, `validations`, `edge_cases`, `missing_information` |
+| `gap_analyses` | One gap-analysis run | `job_id`, `scope`, `summary` |
+| `gaps` | A gap | Unique `(project_id, key)` e.g. `GAP-001`; `category`, `priority`, `basis` ∈ confirmed, assumption; `evidence` JSON (check: never empty); `status` ∈ open, under_review, accepted, rejected, resolved; `possible_duplicate_of`; `version` |
+| `test_suites` | Groups of test cases | Per project |
+| `test_cases`, `test_case_versions` | Stable identity plus immutable versions, like requirements | Key `TC_001`; version check `title LIKE 'Verify that %'`; `source_refs` JSON; `status` ∈ draft, approved, rejected |
+| `bug_reports` | A generated bug report | Key `BUG-001`; reported inputs kept apart from generated fields; `steps` and `preconditions` JSON `{text, basis}`; `severity`, `priority` (P0–P3); `needs_confirmation`; `style`; `status` ∈ generating, draft, final, failed; `version` |
+| `attachments` | Evidence files on bug reports | `storage_key`, `content_type`, `size_bytes` |
 | `jobs` | Background work and its queue | `status` ∈ queued, running, succeeded, failed, cancelled; `progress`, `stage`, `attempts`, `locked_at`; JSON `input` / `result` |
 | `activity_logs` | Append-only audit trail | `action`, `entity_type`, `entity_id`, `summary`, changed-field `before` / `after`, `request_id` |
 
@@ -71,4 +81,4 @@ The `vector` extension is created by migration `0002_context_engine`; the databa
 
 ## Coming in later phases
 
-Phase 3 adds design, gap, test case and bug tables; Phase 4 automation tables; Phase 5 `trace_links` and project snapshots. See the blueprint for the full model.
+Phase 4 automation tables; Phase 5 `trace_links` and project snapshots. See the blueprint for the full model.

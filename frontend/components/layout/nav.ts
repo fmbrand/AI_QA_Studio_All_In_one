@@ -28,7 +28,6 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/figma-analyzer",
     label: "Figma Analyzer",
     icon: Frame,
-    phase: 3,
     summary: "Connect Figma or upload screenshots and get a structured screen and component analysis.",
   },
   {
@@ -41,21 +40,18 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/gap-analysis",
     label: "Gap Analysis",
     icon: ClipboardCheck,
-    phase: 3,
     summary: "Find missing requirements, validations, states and conflicts, each backed by evidence.",
   },
   {
     href: "/test-case-generator",
     label: "Test Case Generator",
     icon: ListChecks,
-    phase: 3,
     summary: "Generate “Verify that …” test cases traced to approved requirements and designs.",
   },
   {
     href: "/bug-report-generator",
     label: "Bug Report Generator",
     icon: Bug,
-    phase: 3,
     summary: "Turn a bug title and evidence into a complete report, with unknown fields marked for confirmation.",
   },
   {

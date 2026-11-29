@@ -1,5 +1,16 @@
-import { ComingSoon } from "@/components/layout/coming-soon";
+"use client";
+
+import { ListChecks } from "lucide-react";
+
+import { ProjectPicker } from "@/components/qa/project-picker";
 
 export default function Page() {
-  return <ComingSoon href="/test-case-generator" />;
+  return (
+    <ProjectPicker
+      title="Test Case Generator"
+      description="Generate “Verify that …” test cases from approved requirements and designs, review them and export."
+      icon={ListChecks}
+      segment="test-cases"
+    />
+  );
 }

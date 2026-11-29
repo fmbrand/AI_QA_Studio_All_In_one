@@ -115,10 +115,65 @@ Minimum role per project route in brackets.
 | PATCH | `/projects/{id}/requirements/{req_id}` [QA Engineer] | Requires `If-Match`. Any changed field creates a new version; `change_reason?`, `clear_module?`. An approved requirement returns to draft |
 | POST | `/projects/{id}/requirements/{req_id}/approve` [QA Engineer] | Approves the current version |
 | POST | `/projects/{id}/requirements/{req_id}/reject` [QA Engineer] | `{reason?}` |
-| POST | `/projects/{id}/requirements/bulk-status` [QA Engineer] | `{requirement_ids, status: approved\|rejected, reason?}` → `{changed, skipped}` |
+| POST | `/projects/{id}/requirements/bulk-status` [QA Engineer] | `{items: [{id, version}], status: approved\|rejected, reason?}` → `{changed, skipped, stale}`; rows whose version moved on are reported in `stale`, not changed |
 | DELETE | `/projects/{id}/requirements/{req_id}` [QA Engineer] | Soft delete; the key is never reused |
 | GET | `/projects/{id}/requirements/{req_id}/diff?from=1&to=2` [Viewer] | Changed fields and a unified diff of the description |
 | POST | `/projects/{id}/requirements/extract` [QA Engineer] | `{document_ids, instructions?}`, optional `Idempotency-Key` header → 202 job. Documents must be indexed. The job result reports `created`, `keys`, `discarded_uncited`, `merged_duplicates`, `possible_duplicates`, `open_questions` |
+
+### Figma Analyzer (Phase 3)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/figma` [Viewer] | `{connected, handle, connected_at, files: [{id, file_key, name, frames: [{node_id, name, page}]}]}`. The token is never returned |
+| POST | `/projects/{id}/figma/connect` [Admin] | `{token}` (Figma personal access token). Checked against Figma, stored Fernet-encrypted. 503 `encryption_not_configured` without `ENCRYPTION_KEY` |
+| DELETE | `/projects/{id}/figma/connect` [Admin] | Removes the stored token |
+| POST | `/projects/{id}/figma/files` [QA Engineer] | `{url}` → the file's top-level frames. 409 when Figma is not connected |
+| POST | `/projects/{id}/figma/files/{file_id}/import` [QA Engineer] | `{node_ids (≤50), module_id?}` → 202 job: frames rendered as PNG with their text layers, then analysed if a model is configured |
+| GET | `/projects/{id}/design-screens` [Viewer] | `?module_id=&status=`; in flow order; `component_count`, `unknown_count` |
+| POST | `/projects/{id}/design-screens` [QA Engineer] | Multipart `files` (PNG/JPEG/WebP, ≤30, order kept), `module_id?` → `{screens, job}` (job is null when no model is configured) |
+| POST | `/projects/{id}/design-screens/analyze` [QA Engineer] | `{screen_ids}` → 202 job |
+| GET | `/projects/{id}/design-screens/{sid}` [Viewer] | With `components` (each `basis` ∈ observed, inferred, unknown), `states`, `flows`, `open_questions` |
+| PATCH | `/projects/{id}/design-screens/{sid}` [QA Engineer] | `If-Match`. Components are matched by `id` (kept), sent without id (created) or left out (removed). An approved, pending or failed screen becomes a draft |
+| POST | `/projects/{id}/design-screens/{sid}/approve` [QA Engineer] | `If-Match`; drafts only. Approved screens feed gaps and test cases |
+| DELETE | `/projects/{id}/design-screens/{sid}` [QA Engineer] | Soft delete |
+| GET | `/projects/{id}/design-screens/{sid}/image-url` [Viewer] | Short-lived signed URL |
+
+### Gap Analysis (Phase 3)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/projects/{id}/gap-analysis` [QA Engineer] | `{module_ids?, include_designs?, instructions?}` → 202 `{analysis_id, job}`. 503 `ai_not_configured` without a model. One model call per module over approved requirements, approved designs and retrieved passages. Result: `created`, `discarded_unevidenced`, `merged_duplicates`, `possible_duplicates` |
+| GET | `/projects/{id}/gap-analyses` [Viewer] | Past runs with scope and summary |
+| GET | `/projects/{id}/gaps` [Viewer] | `?status=&priority=&basis=&category=&module_id=&analysis_id=&q=` |
+| GET, PATCH, DELETE | `/projects/{id}/gaps/{gid}` | PATCH needs `If-Match`: title, description, impact, suggestion, priority, category, basis, module, `status` ∈ open, under_review, accepted, rejected, resolved, `resolution_note` |
+| POST | `/projects/{id}/gaps/bulk-status` [QA Engineer] | `{items: [{id, version}], status}` → `{changed, skipped, stale}` |
+
+Every gap has a `GAP-###` key, a `basis` (confirmed or assumption) and `evidence`: at least one verified quote from a requirement, design component or document passage.
+
+### Test Case Generator (Phase 3)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/test-cases` [Viewer] | `?status=&module_id=&suite_id=&test_type=&priority=&requirement_id=&q=` |
+| POST | `/projects/{id}/test-cases` [QA Engineer] | Manual: `{title, expected_result, module_id?, test_type?, priority?, user_role?, preconditions?, steps?}`. 422 `invalid_title` unless the title starts with "Verify that" |
+| POST | `/projects/{id}/test-cases/generate` [QA Engineer] | `{module_ids?, requirement_ids?, roles?, test_types?, include_gaps?, max_count (1–100), instructions?}`, optional `Idempotency-Key` → 202 job. Uses approved requirements, approved designs and accepted gaps only. Cases without a valid citation, with a wrong title, or backed only by document passages are dropped and counted in the result |
+| GET, PATCH, DELETE | `/projects/{id}/test-cases/{cid}` | GET includes every version; PATCH needs `If-Match` and creates a new version (approved → draft) |
+| POST | `/projects/{id}/test-cases/{cid}/approve`, `/reject` | `If-Match` |
+| POST | `/projects/{id}/test-cases/bulk-status` | `{items: [{id, version}], status}` |
+| POST | `/projects/{id}/test-cases/export` [Viewer] | `{format: xlsx\|csv\|pdf, columns: default\|extended, status?, module_id?, suite_id?, test_type?, q?}`. Default columns: TC ID, Module, Title, Expected Result. Cells starting with `= + - @` are neutralised. `X-Row-Count` header |
+| GET, POST | `/projects/{id}/test-suites` | List or create suites |
+
+### Bug Report Generator (Phase 3)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/projects/{id}/bugs/generate` [QA Engineer] | Multipart: `title` (required), `module_id?`, `platform?`, `device?`, `actual?`, `notes?`, `style` ∈ professional, bug_report, `files?` (≤10 screenshots or MP4/MOV/WebM recordings) → 202 `{bug, job}`. Up to 5 screenshots are sent to the model; recordings are stored as evidence only |
+| GET | `/projects/{id}/bugs` [Viewer] | `?status=&severity=&priority=&module_id=&q=` |
+| GET, PATCH, DELETE | `/projects/{id}/bugs/{bid}` | PATCH needs `If-Match`. `status: final` is refused (409 `needs_confirmation`) while fields still need confirmation |
+| GET | `/projects/{id}/bugs/{bid}/export?style=` [Viewer] | Markdown in either style |
+| GET | `/projects/{id}/bugs/{bid}/attachments/{aid}/url` [Viewer] | Short-lived signed URL |
+
+Steps are `{text, basis: reported|inferred}`. Without evidence every step is `inferred` and `steps` is listed in `needs_confirmation`; without a platform or device the environment reads "Needs confirmation". A root cause is kept only when it cites a real source.
 
 ### Jobs, activity, dashboard, health
 

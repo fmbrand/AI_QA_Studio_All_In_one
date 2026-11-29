@@ -1,6 +1,27 @@
 import { Badge, type BadgeProps } from "@/components/ui/badge";
-import type { JobStatus, Priority, ProcessingStatus, ProjectStatus, RequirementStatus, RoleKey } from "@/lib/types";
-import { PRIORITY_LABELS, PROCESSING_LABELS, REQUIREMENT_STATUS_LABELS, ROLE_LABELS } from "@/lib/utils";
+import type {
+  Basis,
+  BugReport,
+  GapStatus,
+  JobStatus,
+  Priority,
+  ProcessingStatus,
+  ProjectStatus,
+  RequirementStatus,
+  RoleKey,
+  ScreenStatus,
+  Severity,
+} from "@/lib/types";
+import {
+  BASIS_LABELS,
+  GAP_STATUS_LABELS,
+  PRIORITY_LABELS,
+  PROCESSING_LABELS,
+  REQUIREMENT_STATUS_LABELS,
+  ROLE_LABELS,
+  SCREEN_STATUS_LABELS,
+  SEVERITY_LABELS,
+} from "@/lib/utils";
 
 const PROCESSING_VARIANT: Record<ProcessingStatus, BadgeProps["variant"]> = {
   queued: "outline",
@@ -62,4 +83,83 @@ export function OriginBadge({ origin, confidence }: { origin: string; confidence
       AI{confidence ? ` · ${confidence} confidence` : ""}
     </Badge>
   );
+}
+
+const SCREEN_VARIANT: Record<ScreenStatus, BadgeProps["variant"]> = {
+  pending: "outline",
+  analyzing: "primary",
+  draft: "default",
+  approved: "success",
+  failed: "destructive",
+};
+
+export function ScreenStatusBadge({ status }: { status: ScreenStatus }) {
+  return <Badge variant={SCREEN_VARIANT[status]}>{SCREEN_STATUS_LABELS[status]}</Badge>;
+}
+
+const BASIS_VARIANT: Record<Basis, BadgeProps["variant"]> = { observed: "success", inferred: "warning", unknown: "outline" };
+const BASIS_HINT: Record<Basis, string> = {
+  observed: "Visible in the design",
+  inferred: "Not visible; the AI assumed it",
+  unknown: "The design does not show this",
+};
+
+export function BasisBadge({ basis }: { basis: Basis }) {
+  return (
+    <Badge variant={BASIS_VARIANT[basis]} title={BASIS_HINT[basis]}>
+      {BASIS_LABELS[basis]}
+    </Badge>
+  );
+}
+
+const GAP_VARIANT: Record<GapStatus, BadgeProps["variant"]> = {
+  open: "outline",
+  under_review: "primary",
+  accepted: "warning",
+  rejected: "default",
+  resolved: "success",
+};
+
+export function GapStatusBadge({ status }: { status: GapStatus }) {
+  return <Badge variant={GAP_VARIANT[status]}>{GAP_STATUS_LABELS[status]}</Badge>;
+}
+
+export function ConfirmedBadge({ basis }: { basis: "confirmed" | "assumption" }) {
+  return basis === "confirmed" ? (
+    <Badge variant="success" title="Backed directly by the cited sources">Confirmed</Badge>
+  ) : (
+    <Badge variant="warning" title="The AI's reading of the sources; check it">Assumption</Badge>
+  );
+}
+
+const SEVERITY_VARIANT: Record<Severity, BadgeProps["variant"]> = {
+  blocker: "destructive",
+  critical: "destructive",
+  major: "warning",
+  minor: "default",
+  trivial: "outline",
+};
+
+export function SeverityBadge({ severity }: { severity: Severity | null }) {
+  if (!severity) return <NeedsConfirmation />;
+  return <Badge variant={SEVERITY_VARIANT[severity]}>{SEVERITY_LABELS[severity]}</Badge>;
+}
+
+export function NeedsConfirmation() {
+  return (
+    <Badge variant="warning" title="Not in the evidence you gave; confirm before sharing">
+      Needs confirmation
+    </Badge>
+  );
+}
+
+const BUG_VARIANT: Record<BugReport["status"], BadgeProps["variant"]> = {
+  generating: "primary",
+  draft: "outline",
+  final: "success",
+  failed: "destructive",
+};
+
+export function BugStatusBadge({ status }: { status: BugReport["status"] }) {
+  return <Badge variant={BUG_VARIANT[status]}>{status[0].toUpperCase() + status.slice(1)}</Badge>;
 }
