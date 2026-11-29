@@ -1,0 +1,10 @@
+{
+  "//": "Generated code imports the guarded fixtures as \"@studio/base\"; nothing in a run's files can redefine this.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "strict": true,
+    "baseUrl": ".",
+    "paths": { "@studio/base": ["./fixtures/base.ts"] }
+  }
+}

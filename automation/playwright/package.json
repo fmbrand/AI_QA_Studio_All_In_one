@@ -1,0 +1,9 @@
+{
+  "name": "aiqa-playwright-runner",
+  "private": true,
+  "description": "Sandbox image contents: runs reviewed Playwright scripts and the Playwright MCP explore agent.",
+  "dependencies": {
+    "@playwright/mcp": "0.0.84",
+    "@playwright/test": "1.65.1"
+  }
+}

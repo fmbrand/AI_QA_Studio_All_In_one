@@ -137,6 +137,10 @@ def test_activity_log_records_project_changes(owner: Api, project: dict[str, Any
     assert updated["actor_name"] == "Olivia Owner"
 
 
+QA_ZERO = dict.fromkeys(("test_cases", "approved_test_cases", "gaps", "open_gaps", "bug_reports", "automation_runs",
+                         "passed_runs", "failed_runs"), 0)  # fmt: skip
+
+
 def test_dashboard_counts_only_real_data_for_caller(owner: Api, outsider: Api) -> None:
     empty = owner.get("/api/v1/dashboard").json()["data"]
     assert empty["totals"] == {
@@ -147,6 +151,7 @@ def test_dashboard_counts_only_real_data_for_caller(owner: Api, outsider: Api) -
         "modules": 0,
         "requirements": 0,
         "approved_requirements": 0,
+        **QA_ZERO,
     }
     a = create_project(owner, "A")
     create_project(owner, "B")
@@ -159,6 +164,6 @@ def test_dashboard_counts_only_real_data_for_caller(owner: Api, outsider: Api) -
     data = owner.get("/api/v1/dashboard").json()["data"]
     assert data["totals"] == {
         "projects": 2, "active_projects": 1, "archived_projects": 1, "documents": 0, "modules": 1,
-        "requirements": 0, "approved_requirements": 0,
+        "requirements": 0, "approved_requirements": 0, **QA_ZERO,
     }  # fmt: skip
     assert all(item["project_id"] in {a["id"], b["id"]} for item in data["recent_activity"])

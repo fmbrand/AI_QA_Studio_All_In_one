@@ -2,6 +2,15 @@
 
 from app.models.activity import ActivityLog
 from app.models.ai import AIGeneration, AIPromptVersion
+from app.models.automation import (
+    AutomationResult,
+    AutomationRun,
+    AutomationScript,
+    AutomationScriptVersion,
+    ExploreAction,
+    ExploreSession,
+    TestEnvironment,
+)
 from app.models.context import ContextChunk
 from app.models.design import DesignComponent, DesignScreen, FigmaConnection, FigmaFile
 from app.models.document import DocumentExtraction, DocumentVersion, UploadedDocument
@@ -12,6 +21,13 @@ from app.models.requirement import KeyCounter, Requirement, RequirementVersion
 from app.models.user import RefreshToken, User
 
 __all__ = [
+    "AutomationResult",
+    "AutomationRun",
+    "AutomationScript",
+    "AutomationScriptVersion",
+    "ExploreAction",
+    "ExploreSession",
+    "TestEnvironment",
     "Attachment",
     "BugReport",
     "DesignComponent",

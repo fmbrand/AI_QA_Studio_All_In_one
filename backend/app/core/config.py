@@ -65,6 +65,17 @@ class Settings(BaseSettings):
     encryption_key: SecretStr | None = None
     figma_api_url: str = "https://api.figma.com"
 
+    # Automation sandbox (Phase 4): AI-written scripts only ever run inside a throwaway container.
+    sandbox_engine: Literal["none", "podman", "docker"] = "none"
+    sandbox_image: str = "aiqa-playwright-runner:1.65.1"
+    sandbox_timeout_seconds: int = 900
+    sandbox_memory: str = "2g"
+    sandbox_cpus: str = "2"
+    # How a container reaches services on the host when an environment points at localhost.
+    sandbox_host_alias: str = "host.containers.internal"
+    explore_max_steps: int = 25
+    explore_approval_timeout_seconds: int = 600
+
     # Context engine
     tesseract_cmd: str | None = None  # auto-detected when unset
     ocr_languages: str = "eng"

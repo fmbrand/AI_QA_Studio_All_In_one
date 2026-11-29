@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import DocumentVersion, Job
-from app.services import bugs, context, designs, gaps, requirements, test_cases
+from app.services import automation, bugs, context, designs, explore, gaps, requirements, runs, test_cases
 from app.worker.runner import JobError, Report, handler
 
 
@@ -100,3 +100,35 @@ def generate_bug(db: Session, job: Job, report: Report) -> dict[str, Any]:
 analyze_designs.on_failure = _fail_screens  # type: ignore[attr-defined]
 import_designs.on_failure = _fail_screens  # type: ignore[attr-defined]
 generate_bug.on_failure = bugs.mark_failed  # type: ignore[attr-defined]
+
+
+# ---- Phase 4 ------------------------------------------------------------------------------------
+
+
+@handler(automation.GEN_JOB)
+def generate_scripts(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return automation.run_generation(db, job, report)
+
+
+@handler(automation.EXPLAIN_JOB)
+def explain_script(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return automation.run_explanation(db, job, report)
+
+
+@handler(runs.JOB)
+def run_automation(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return runs.execute(db, job, report)
+
+
+@handler(runs.ANALYSIS_JOB)
+def analyze_failure(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return runs.analyze(db, job, report)
+
+
+@handler(explore.JOB)
+def explore_app(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return explore.execute(db, job, report)
+
+
+run_automation.on_failure = runs.mark_failed  # type: ignore[attr-defined]
+explore_app.on_failure = explore.mark_failed  # type: ignore[attr-defined]

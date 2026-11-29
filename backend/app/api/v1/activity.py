@@ -8,7 +8,18 @@ from sqlalchemy.orm import Session
 from app.api.deps import DB, CurrentUser, Viewer
 from app.core.errors import AppError
 from app.core.pagination import clamp_limit, page_meta, paginate
-from app.models import ActivityLog, Job, Module, Project, UploadedDocument, User
+from app.models import (
+    ActivityLog,
+    AutomationRun,
+    BugReport,
+    Gap,
+    Job,
+    Module,
+    Project,
+    TestCase,
+    UploadedDocument,
+    User,
+)
 from app.models.project import ROLE_RANK
 from app.repositories.access import get_project_access, member_project_ids
 from app.schemas.common import Envelope, ok
@@ -93,6 +104,17 @@ def dashboard(user: CurrentUser, db: DB) -> dict:
     )
     active, archived = status_counts.get("active", 0), status_counts.get("archived", 0)
     reqs = requirement_counts(db, mine)
+
+    def counts(model: Any, column: Any) -> dict[str, int]:
+        stmt = select(column, func.count()).where(model.project_id.in_(mine))
+        if hasattr(model, "deleted_at"):
+            stmt = stmt.where(model.deleted_at.is_(None))
+        return dict(db.execute(stmt.group_by(column)).all())
+
+    tcs = counts(TestCase, TestCase.status)
+    gap_counts = counts(Gap, Gap.status)
+    run_counts = counts(AutomationRun, AutomationRun.status)
+    bug_total = sum(counts(BugReport, BugReport.status).values())
     return ok(
         {
             "totals": {
@@ -103,6 +125,14 @@ def dashboard(user: CurrentUser, db: DB) -> dict:
                 "modules": modules,
                 "requirements": reqs["total"],
                 "approved_requirements": reqs["approved"],
+                "test_cases": sum(tcs.values()),
+                "approved_test_cases": tcs.get("approved", 0),
+                "gaps": sum(gap_counts.values()),
+                "open_gaps": gap_counts.get("open", 0) + gap_counts.get("under_review", 0),
+                "bug_reports": bug_total,
+                "automation_runs": sum(run_counts.values()),
+                "passed_runs": run_counts.get("passed", 0),
+                "failed_runs": run_counts.get("failed", 0) + run_counts.get("error", 0),
             },
             "recent_activity": _with_actor_names(db, logs),
             "recent_jobs": recent_jobs,

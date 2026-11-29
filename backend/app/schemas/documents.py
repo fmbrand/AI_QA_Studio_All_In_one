@@ -112,6 +112,14 @@ class DashboardTotals(BaseModel):
     modules: int
     requirements: int
     approved_requirements: int
+    test_cases: int = 0
+    approved_test_cases: int = 0
+    gaps: int = 0
+    open_gaps: int = 0
+    bug_reports: int = 0
+    automation_runs: int = 0
+    passed_runs: int = 0
+    failed_runs: int = 0
 
 
 class DashboardOut(BaseModel):

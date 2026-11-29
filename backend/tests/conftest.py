@@ -27,6 +27,7 @@ from sqlalchemy import text  # noqa: E402
 from app.core.config import get_settings  # noqa: E402
 from app.core.ratelimit import login_limiter  # noqa: E402
 from app.database.session import get_engine, get_session_factory  # noqa: E402
+from app.integrations import sandbox  # noqa: E402
 from app.integrations.storage import LocalStorage, set_storage  # noqa: E402
 from app.services import ai_runtime  # noqa: E402
 
@@ -64,6 +65,7 @@ def clean_state(tmp_path: Path) -> Iterator[Path]:
         conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
     login_limiter.reset()
     ai_runtime.reset_overrides()
+    sandbox.reset()
     storage_dir = tmp_path / "storage"
     set_storage(LocalStorage(storage_dir))
     yield storage_dir

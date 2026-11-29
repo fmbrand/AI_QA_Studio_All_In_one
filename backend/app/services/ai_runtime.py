@@ -17,6 +17,7 @@ from ai_engine.llm.base import LLMError, LLMProvider, LLMRequest
 from ai_engine.llm.registry import LLMConfig, build_provider, describe
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.integrations import sandbox
 from app.models import AIGeneration, AIPromptVersion
 
 T = TypeVar("T", bound=BaseModel)
@@ -103,6 +104,7 @@ def status() -> dict[str, Any]:
         "llm": {"configured": llm_configured(), "provider": provider, "model": model},
         "embeddings": {"provider": s.embedding_provider, "model": s.embedding_model, "dimensions": 384},
         "ocr": {"available": ocr.available, "languages": s.ocr_languages},
+        "sandbox": {"configured": sandbox.configured(), "engine": s.sandbox_engine, "image": s.sandbox_image},
     }
 
 
