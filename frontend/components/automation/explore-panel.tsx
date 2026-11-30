@@ -178,7 +178,7 @@ export function ExplorePanel({ projectId, canEdit }: { projectId: string; canEdi
           <CardContent>
             {!ready ? (
               <p className="text-sm text-muted-foreground">
-                Needs a language model (LLM_PROVIDER) and the sandbox (SANDBOX_ENGINE) on the server.
+                Needs a language model (Settings › AI model) and the sandbox (SANDBOX_ENGINE) on the server.
               </p>
             ) : authorized.length === 0 ? (
               <p className="text-sm text-muted-foreground">No authorized environment. A project admin must authorize one.</p>

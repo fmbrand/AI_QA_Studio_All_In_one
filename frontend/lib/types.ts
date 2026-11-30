@@ -302,10 +302,33 @@ export interface ContextHit {
 }
 
 export interface AIStatus {
-  llm: { configured: boolean; provider: string; model: string };
+  llm: { configured: boolean; provider: string; model: string; source?: "settings" | "environment" };
   embeddings: { provider: string; model: string; dimensions: number };
   ocr: { available: boolean; languages: string };
   sandbox: { configured: boolean; engine: string; image: string };
+}
+
+export type LLMProviderName = "none" | "anthropic" | "openai" | "ollama";
+
+export interface LLMSettings {
+  source: "settings" | "environment";
+  provider: LLMProviderName;
+  model: string;
+  auth_mode: "api_key" | "account";
+  key_set: boolean;
+  key_hint: string;
+  base_url: string | null;
+  effort: string;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+export interface LLMTest {
+  ok: boolean;
+  provider: string;
+  model: string;
+  latency_ms: number;
+  message: string;
 }
 
 export interface DocumentIndex {

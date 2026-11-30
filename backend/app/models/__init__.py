@@ -1,7 +1,7 @@
 """Import every model so Alembic and the metadata see the full schema."""
 
 from app.models.activity import ActivityLog
-from app.models.ai import AIGeneration, AIPromptVersion
+from app.models.ai import AIGeneration, AIPromptVersion, LLMSetting
 from app.models.automation import (
     AutomationResult,
     AutomationRun,
@@ -57,6 +57,7 @@ __all__ = [
     "TestSuite",
     "AIGeneration",
     "AIPromptVersion",
+    "LLMSetting",
     "ActivityLog",
     "ContextChunk",
     "DocumentExtraction",

@@ -15,10 +15,12 @@ from ai_engine.documents.ocr import OCR
 from ai_engine.embeddings import Embedder, build_embedder
 from ai_engine.llm.base import LLMError, LLMProvider, LLMRequest
 from ai_engine.llm.registry import LLMConfig, build_provider, describe
+from app.core import crypto
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.database.session import get_session_factory
 from app.integrations import sandbox
-from app.models import AIGeneration, AIPromptVersion
+from app.models import AIGeneration, AIPromptVersion, LLMSetting
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -43,7 +45,33 @@ def set_embedder(embedder: Embedder | None) -> None:
     _embedder_override = embedder
 
 
+def saved_setting() -> LLMSetting | None:
+    """The super admin's choice in the UI, read fresh each call so the API and worker pick up changes at once."""
+    with get_session_factory()() as db:
+        return db.execute(select(LLMSetting)).scalar_one_or_none()
+
+
+def config_from(row: LLMSetting) -> LLMConfig:
+    s = get_settings()
+    key = crypto.decrypt(row.api_key_encrypted) if row.api_key_encrypted else None
+    return LLMConfig(
+        provider=row.provider,
+        anthropic_model=row.model or s.anthropic_model,
+        anthropic_api_key=key if row.auth_mode == "api_key" else None,  # None: the SDK uses the `ant` profile
+        anthropic_effort=row.effort,
+        openai_model=row.model,
+        openai_api_key=key or ("unused" if row.base_url else None),  # local OpenAI-compatible servers need none
+        openai_base_url=row.base_url,
+        ollama_base_url=row.base_url or s.ollama_base_url,
+        ollama_model=row.model,
+        timeout=s.llm_timeout_seconds,
+    )
+
+
 def llm_config() -> LLMConfig:
+    row = saved_setting()
+    if row is not None:
+        return config_from(row)
     s = get_settings()
     return LLMConfig(
         provider=s.llm_provider,
@@ -59,7 +87,10 @@ def llm_config() -> LLMConfig:
 
 
 def llm_configured() -> bool:
-    return _llm_override is not None if _llm_override_set else get_settings().llm_provider != "none"
+    if _llm_override_set:
+        return _llm_override is not None
+    row = saved_setting()
+    return (row.provider if row else get_settings().llm_provider) != "none"
 
 
 def get_llm() -> LLMProvider:
@@ -76,8 +107,8 @@ def get_llm() -> LLMProvider:
 def not_configured() -> AppError:
     return AppError(
         503, "ai_not_configured",
-        "No AI model is configured. Set LLM_PROVIDER (anthropic, openai or ollama) and its key in the "
-        "backend environment, then restart the API and worker.",
+        "No AI model is configured. A super admin can set one in Settings > AI model "
+        "(or set LLM_PROVIDER and its key in the backend environment).",
     )  # fmt: skip
 
 
@@ -96,12 +127,17 @@ def get_ocr() -> OCR:
 
 def status() -> dict[str, Any]:
     s = get_settings()
-    provider, model = describe(llm_config())
+    row = saved_setting()
+    if row:  # no decryption needed just to show what is active
+        provider, model = row.provider, row.model or (s.anthropic_model if row.provider == "anthropic" else "")
+    else:
+        provider, model = describe(llm_config())
+    source = "settings" if row else "environment"
     if _llm_override_set:
         provider, model = (_llm_override.name, _llm_override.model) if _llm_override else ("none", "")
     ocr = get_ocr()
     return {
-        "llm": {"configured": llm_configured(), "provider": provider, "model": model},
+        "llm": {"configured": provider != "none", "provider": provider, "model": model, "source": source},
         "embeddings": {"provider": s.embedding_provider, "model": s.embedding_model, "dimensions": 384},
         "ocr": {"available": ocr.available, "languages": s.ocr_languages},
         "sandbox": {"configured": sandbox.configured(), "engine": s.sandbox_engine, "image": s.sandbox_image},

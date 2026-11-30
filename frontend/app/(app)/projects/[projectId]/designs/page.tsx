@@ -248,7 +248,7 @@ export default function DesignsPage() {
       {ai.data && !aiReady && (
         <p className="mb-4 rounded-md border px-3 py-2 text-sm text-muted-foreground">
           Screen analysis is off because no language model is configured. Screens are still stored and can be analysed
-          once an administrator sets <code className="font-mono">LLM_PROVIDER</code>.
+          once a super admin in <strong>Settings › AI model</strong> sets one.
         </p>
       )}
       {panelJob && panelJob !== dismissed && (

@@ -244,6 +244,17 @@ Test cases accept `requirement_ids` on create and update to link requirements by
 | DELETE | `/projects/{id}/ci-tokens/{tid}` [Admin] | Revoke |
 | POST | `/ci/runs` | **CI token only** (`Bearer aiqa_ci_…`). Multipart: `script_key`, `script_version`, `report` (Playwright JSON, ≤ 20 MB), `commit_sha?`, `run_url?` (https), `environment?` → `{run, status, totals}` |
 
+### Installation settings (super admin only)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/admin/llm` | Active model settings, `source` ∈ settings, environment; `key_set` and the last four characters, never the key |
+| PUT | `/admin/llm` | `{provider: none\|anthropic\|openai\|ollama, model, auth_mode: api_key\|account, api_key?, base_url?, effort}`; an empty `api_key` keeps the stored one (same provider only). 422 `api_key_required`, `model_required` |
+| DELETE | `/admin/llm` | Back to the environment settings |
+| POST | `/admin/llm/test` | One tiny call with the active settings → `{ok, provider, model, latency_ms, message}` |
+
+Others get 403. Super admins are made on the server with `scripts/superadmin.py`.
+
 ### Jobs, activity, dashboard, health
 
 | Method | Path | Notes |

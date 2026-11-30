@@ -152,8 +152,7 @@ export default function RequirementsPage() {
       {ai.data && !aiReady && canEdit && (
         <p className="mb-4 rounded-md border px-3 py-2 text-sm text-muted-foreground">
           AI extraction is off because no language model is configured. You can still add and review requirements
-          by hand. An administrator can enable it with <code className="font-mono">LLM_PROVIDER</code> in the backend
-          settings.
+          by hand. A language model can be set by a super admin in <strong>Settings › AI model</strong>.
         </p>
       )}
       {panelJob && panelJob !== dismissed && (

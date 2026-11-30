@@ -146,7 +146,7 @@ def test_reprocess_rebuilds_the_index(owner: Api, project: dict[str, Any], sessi
 
 def test_ai_status_reports_configuration(owner: Api) -> None:
     data = owner.get("/api/v1/ai/status").json()["data"]
-    assert data["llm"] == {"configured": False, "provider": "none", "model": ""}
+    assert data["llm"] == {"configured": False, "provider": "none", "model": "", "source": "environment"}
     assert data["embeddings"]["dimensions"] == 384
     ai_runtime.set_llm_provider(ScriptedProvider([]))
     assert owner.get("/api/v1/ai/status").json()["data"]["llm"]["configured"] is True

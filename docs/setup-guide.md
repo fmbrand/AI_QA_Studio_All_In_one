@@ -86,7 +86,15 @@ Without the worker, uploads stay "Queued". Several workers can run at once. The 
 
 ### AI and OCR (optional)
 
-- **Language model.** Requirement extraction is off until you set `LLM_PROVIDER` in `backend/.env` and restart the API and worker:
+- **Language model in the UI (recommended).** Make yourself a super admin on the server, once:
+  `uv run python scripts/superadmin.py you@example.com` (`--revoke` to undo, `--list` to see who is one). Then
+  **Settings › AI model**: pick Claude, OpenAI (or any OpenAI-compatible server by URL) or Ollama, enter the model and
+  key, **Save** and **Test connection**. It applies at once to the API and worker, overrides `backend/.env`, and the key
+  is stored encrypted (needs `ENCRYPTION_KEY`) and never shown again. For Claude you can instead choose **Anthropic
+  account signed in on the server**: run `ant auth login` on the machine that runs the API and worker (`--no-browser`
+  over SSH). That is an Anthropic Console account billed to its organization; Claude.ai Pro/Max chat subscriptions
+  cannot be used by other apps. **Use server environment** removes the UI setting.
+- **Language model in the environment.** Without a UI setting, set `LLM_PROVIDER` in `backend/.env` and restart the API and worker:
   - Claude: `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY=...` (or leave the key empty and sign in with `ant auth login`). Default model `claude-opus-5-5`, effort `high`.
   - OpenAI: `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
   - Ollama (free, local): `LLM_PROVIDER=ollama`, `OLLAMA_MODEL` (and `OLLAMA_BASE_URL` if not the default).

@@ -36,6 +36,15 @@ def get_current_user(db: DB, credentials: Annotated[HTTPAuthorizationCredentials
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+def require_superadmin(user: CurrentUser) -> User:
+    if not user.is_superadmin:
+        raise AppError(403, "forbidden", "Only a super admin can change installation settings")
+    return user
+
+
+SuperAdmin = Annotated[User, Depends(require_superadmin)]
+
+
 def require_project_role(min_role: str) -> Callable[..., ProjectAccess]:
     """Dependency factory. Non-members get 404 (the project's existence is not confirmed);
     members below `min_role` get 403."""

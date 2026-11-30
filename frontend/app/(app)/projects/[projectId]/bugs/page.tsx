@@ -66,8 +66,7 @@ export default function BugsPage() {
           <CardContent>
             {ai.data && !aiReady ? (
               <p className="text-sm text-muted-foreground">
-                The generator needs a language model. An administrator can enable it with{" "}
-                <code className="font-mono">LLM_PROVIDER</code>.
+                The generator needs a language model. It can be set by a super admin in <strong>Settings › AI model</strong>.
               </p>
             ) : (
               <form

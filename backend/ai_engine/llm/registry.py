@@ -13,6 +13,7 @@ class LLMConfig:
     anthropic_effort: str = "high"
     openai_model: str = ""
     openai_api_key: str | None = None
+    openai_base_url: str | None = None  # any OpenAI-compatible server (OpenRouter, Groq, LM Studio...)
     ollama_base_url: str = "http://localhost:11434/v1"
     ollama_model: str = ""
     timeout: float = 300.0
@@ -30,7 +31,7 @@ def build_provider(config: LLMConfig) -> LLMProvider | None:
         from .openai_provider import OpenAICompatibleProvider
 
         return OpenAICompatibleProvider("openai", config.openai_model, api_key=config.openai_api_key,
-                                        timeout=config.timeout)  # fmt: skip
+                                        base_url=config.openai_base_url, timeout=config.timeout)  # fmt: skip
     if config.provider == "ollama":
         from .openai_provider import OpenAICompatibleProvider
 

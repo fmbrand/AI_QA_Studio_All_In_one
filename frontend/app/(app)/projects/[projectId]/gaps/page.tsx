@@ -143,8 +143,7 @@ export default function GapsPage() {
     <>
       {ai.data && !aiReady && canEdit && (
         <p className="mb-4 rounded-md border px-3 py-2 text-sm text-muted-foreground">
-          Gap analysis needs a language model. An administrator can enable it with{" "}
-          <code className="font-mono">LLM_PROVIDER</code> in the backend settings.
+          Gap analysis needs a language model. It can be set by a super admin in <strong>Settings › AI model</strong>.
         </p>
       )}
       {panelJob && panelJob !== dismissed && (

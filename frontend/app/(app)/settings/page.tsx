@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/app-shell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme, type Theme } from "@/components/providers/theme-provider";
+import { LLMSettingsCard } from "@/components/shared/llm-settings-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -121,7 +122,9 @@ export default function SettingsPage() {
           <CardHeader>
             <CardTitle>AI and document processing</CardTitle>
             <CardDescription>
-              Configured on the server by an administrator (backend environment). API keys are never shown here.
+              {user?.is_superadmin
+                ? "What is active right now. Change the language model in the AI model card below."
+                : "Set by a super admin. API keys are never shown here."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -143,9 +146,10 @@ export default function SettingsPage() {
                 <dd>{ai.data.ocr.available ? `Tesseract (${ai.data.ocr.languages})` : "Not installed — scanned pages and images are not read"}</dd>
               </dl>
             ) : null}
-            <p className="mt-3 text-xs text-muted-foreground">Figma and GitHub integrations arrive in Phases 3 to 5.</p>
           </CardContent>
         </Card>
+
+        {user?.is_superadmin && <LLMSettingsCard />}
       </div>
     </>
   );

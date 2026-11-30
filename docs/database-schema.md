@@ -64,6 +64,7 @@ erDiagram
 | `notifications` | A user's inbox | `kind` ∈ mention, assignment, comment; `entity_type`, `entity_id`, `summary`, `read_at` |
 | `github_connections` | One repository per project | `repository`, `base_branch`, `path`, `token_encrypted` (never returned), `github_login` |
 | `github_pushes` | Suites pushed as pull requests | `script_version`, `branch`, `commit_sha`, `pr_number`, `pr_url` |
+| `llm_settings` | The installation's language model, set by a super admin (one row; overrides the environment) | `provider`, `model`, `auth_mode` ∈ api_key, account; `api_key_encrypted` (never returned), `key_hint`, `base_url`, `effort`, `updated_by` |
 | `ci_tokens` | CI result reporting | `token_hash` (SHA-256, unique), `prefix`, `last_used_at`, `revoked_at` |
 | `test_environments` | Where automation may run (Phase 4) | `base_url`, `allowed_hosts`, `secret_names`, `secrets_encrypted` (Fernet JSON, never returned), `capture`, `authorized_by/at`, `version`; unique `(project_id, lower(name))` |
 | `automation_scripts`, `automation_script_versions` | A Playwright suite and its immutable versions | Key `AUTO-001`; `test_case_ids`; `approved_version_id` is what runs; versions hold `files`, `violations`, `assumptions`, `test_case_versions`, `explanation`, `origin` ∈ ai, manual, edit |

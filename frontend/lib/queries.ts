@@ -5,6 +5,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { api } from "./api";
 import type {
   AIStatus,
+  LLMSettings,
   Activity,
   Analytics,
   CIToken,
@@ -61,6 +62,7 @@ export const keys = {
   jobs: (id: string) => ["project", id, "jobs"] as const,
   job: (jobId: string) => ["job", jobId] as const,
   aiStatus: ["ai-status"] as const,
+  llmSettings: ["admin", "llm"] as const,
   requirements: (id: string, filters: Record<string, string | undefined> = {}) =>
     ["project", id, "requirements", filters] as const,
   requirement: (id: string, reqId: string) => ["project", id, "requirement", reqId] as const,
@@ -149,6 +151,9 @@ export const useActivity = (id: string) =>
 
 export const useAIStatus = () =>
   useQuery({ queryKey: keys.aiStatus, queryFn: ({ signal }) => api.get<AIStatus>("/ai/status", signal), staleTime: 60_000 });
+
+export const useLLMSettings = () =>
+  useQuery({ queryKey: keys.llmSettings, queryFn: ({ signal }) => api.get<LLMSettings>("/admin/llm", signal) });
 
 /** Polls a job every 2 s until it finishes. */
 export const useJob = (jobId: string | null) =>

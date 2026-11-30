@@ -2,11 +2,25 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database.base import Base, IdMixin
+from app.database.base import Base, IdMixin, TimestampMixin
+
+LLM_PROVIDERS = ("none", "anthropic", "openai", "ollama")
+LLM_AUTH_MODES = ("api_key", "account")
 
 
 class AIPromptVersion(IdMixin, Base):
@@ -50,3 +64,29 @@ class AIGeneration(IdMixin, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (Index("ix_ai_generations_project_created", "project_id", "created_at"),)
+
+
+class LLMSetting(IdMixin, TimestampMixin, Base):
+    """The language model the whole installation uses, set by a super admin. One row; overrides the environment."""
+
+    __tablename__ = "llm_settings"
+
+    singleton: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    model: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
+    # api_key: the stored key. account (Anthropic): the account signed in on the server with `ant auth login`.
+    auth_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="api_key", server_default="api_key")
+    api_key_encrypted: Mapped[str | None] = mapped_column(Text)  # never returned
+    key_hint: Mapped[str] = mapped_column(String(8), nullable=False, default="", server_default="")
+    base_url: Mapped[str | None] = mapped_column(String(2048))
+    effort: Mapped[str] = mapped_column(String(8), nullable=False, default="high", server_default="high")
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+
+    __table_args__ = (
+        UniqueConstraint("singleton", name="uq_llm_settings_singleton"),
+        CheckConstraint("singleton", name="singleton_true"),
+        CheckConstraint(f"provider IN {LLM_PROVIDERS}", name="provider_valid"),
+        CheckConstraint(f"auth_mode IN {LLM_AUTH_MODES}", name="auth_mode_valid"),
+    )
