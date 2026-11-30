@@ -27,12 +27,13 @@ from app.models.job import Job
 from app.models.project import Module, ModuleConnection, Project, ProjectMember, Role
 from app.models.qa import Attachment, BugReport, Gap, GapAnalysis, TestCase, TestCaseVersion, TestSuite
 from app.models.requirement import KeyCounter, Requirement, RequirementVersion
-from app.models.user import RefreshToken, User
+from app.models.user import ConnectorToken, RefreshToken, User
 
 __all__ = [
     "Assignment",
     "CIToken",
     "Comment",
+    "ConnectorToken",
     "GitHubConnection",
     "GitHubPush",
     "ImpactAnalysis",

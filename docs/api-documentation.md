@@ -255,6 +255,12 @@ Test cases accept `requirement_ids` on create and update to link requirements by
 
 Others get 403. Super admins are made on the server with `scripts/superadmin.py`.
 
+MCP connector (a user's own Claude app, Pro/Max): `GET`, `POST {name}` (returns the token once, `aiqa_mcp_…`) and
+`DELETE /{id}` on `/me/connector-tokens`. `POST /mcp` is MCP Streamable HTTP (stateless, JSON responses) and accepts
+only connector tokens; a browser `Origin` not in `CORS_ORIGINS` gets 403. Tools: `list_projects`, `get_project`,
+`list_requirements`, `get_requirement`, `search_documents`, `list_test_cases`, `list_gaps` (any member) and
+`create_test_cases` (QA engineer+, up to 50 drafts with `origin: ai`, all or nothing).
+
 Every user can manage their own Claude key: `GET`, `PUT {api_key}` (must start with `sk-ant-`, 422 `invalid_key`),
 `DELETE` on `/me/ai-key` (returns `key_set` and the last four characters only), and `POST /me/ai-key/test`. AI tasks run
 on the key of the user who started them; `/ai/status` reports `source: personal` for that user.

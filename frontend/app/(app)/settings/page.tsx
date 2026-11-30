@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/app-shell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme, type Theme } from "@/components/providers/theme-provider";
 import { LLMSettingsCard } from "@/components/shared/llm-settings-card";
+import { ConnectClaudeCard } from "@/components/shared/connect-claude-card";
 import { MyClaudeKeyCard } from "@/components/shared/my-claude-key-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -149,6 +150,8 @@ export default function SettingsPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        <ConnectClaudeCard />
 
         <MyClaudeKeyCard />
 

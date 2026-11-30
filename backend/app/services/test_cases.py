@@ -162,14 +162,15 @@ def _with_requirements(refs: list[dict[str, Any]], new: list[dict[str, Any]]) ->
     return [r for r in refs if r.get("type") != "requirement"] + new
 
 
-def create_manual(db: Session, access: ProjectAccess, user: User, data: dict[str, Any]) -> TestCase:
+def create_manual(db: Session, access: ProjectAccess, user: User, data: dict[str, Any],
+                  origin: str = "manual", via: str = "") -> TestCase:  # fmt: skip
     ensure_active(access)
     suite_id = data.pop("suite_id", None)
     refs = requirement_refs(db, access.project_id, data.pop("requirement_ids", None) or [])
     refs += data.pop("extra_refs", [])
     _check_refs(db, access.project_id, data.get("module_id"), suite_id)
     data["title"] = check_title(data["title"])
-    tc = _new_case(db, access.project_id, user.id, suite_id, data, origin="manual", source_refs=refs)
+    tc = _new_case(db, access.project_id, user.id, suite_id, data, origin=origin, source_refs=refs)
     activity.record(
         db,
         project_id=access.project_id,
@@ -177,7 +178,7 @@ def create_manual(db: Session, access: ProjectAccess, user: User, data: dict[str
         action="test_case.created",
         entity_type="test_case",
         entity_id=tc.id,
-        summary=f"Added {tc.key}: {data['title'][:200]}",
+        summary=f"Added {tc.key}{via}: {data['title'][:200]}",
     )
     return tc
 

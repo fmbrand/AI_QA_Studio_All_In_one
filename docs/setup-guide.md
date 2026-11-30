@@ -98,6 +98,12 @@ Without the worker, uploads stay "Queued". Several workers can run at once. The 
   Anthropic account page), create a key and paste it. AI tasks that user starts then run on their key and bill to their
   own Anthropic account; it takes priority over the shared model. Keys are encrypted, never shown again, and visible to
   nobody else. Claude.ai Pro/Max subscriptions cannot be used by other apps, so this is a key, not a sign-in.
+- **Claude Pro/Max, no API key (connector).** Any user can open **Settings › Connect Claude** and copy the setup
+  for Claude Desktop (paste into Settings › Developer › Edit Config, restart; needs Node.js for `npx mcp-remote`) or
+  Claude Code (one `claude mcp add` command). Their own Claude app, on their own plan, then reads their projects and
+  saves test cases here as drafts through the MCP endpoint `POST /api/v1/mcp`. Claude acts as that user with their
+  project roles; **Disconnect** revokes it. The AI buttons inside AI QA Studio still need a key (shared or personal).
+  Claude.ai on the web can use the connector only when the API is reachable from the internet.
 - **Language model in the environment.** Without a UI setting, set `LLM_PROVIDER` in `backend/.env` and restart the API and worker:
   - Claude: `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY=...` (or leave the key empty and sign in with `ant auth login`). Default model `claude-opus-5-5`, effort `high`.
   - OpenAI: `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL`.

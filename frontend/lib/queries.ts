@@ -7,6 +7,7 @@ import type {
   AIStatus,
   LLMSettings,
   PersonalKey,
+  ConnectorToken,
   Activity,
   Analytics,
   CIToken,
@@ -65,6 +66,7 @@ export const keys = {
   aiStatus: ["ai-status"] as const,
   llmSettings: ["admin", "llm"] as const,
   myAIKey: ["me", "ai-key"] as const,
+  connectorTokens: ["me", "connector-tokens"] as const,
   requirements: (id: string, filters: Record<string, string | undefined> = {}) =>
     ["project", id, "requirements", filters] as const,
   requirement: (id: string, reqId: string) => ["project", id, "requirement", reqId] as const,
@@ -159,6 +161,9 @@ export const useLLMSettings = () =>
 
 export const useMyAIKey = () =>
   useQuery({ queryKey: keys.myAIKey, queryFn: ({ signal }) => api.get<PersonalKey>("/me/ai-key", signal) });
+
+export const useConnectorTokens = () =>
+  useQuery({ queryKey: keys.connectorTokens, queryFn: ({ signal }) => api.get<ConnectorToken[]>("/me/connector-tokens", signal) });
 
 /** Polls a job every 2 s until it finishes. */
 export const useJob = (jobId: string | null) =>

@@ -329,6 +329,16 @@ export interface PersonalKey {
   updated_at: string | null;
 }
 
+export interface ConnectorToken {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  token?: string;
+}
+
 export interface LLMTest {
   ok: boolean;
   provider: string;
