@@ -37,6 +37,7 @@ RUN useradd --system --uid 10001 appuser \
     && chmod -R a+rX /opt/models
 USER appuser
 
-ENV STORAGE_LOCAL_DIR=/data/storage \n    RUNNER_DIR=/app/runner
+ENV STORAGE_LOCAL_DIR=/data/storage \
+    RUNNER_DIR=/app/runner
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
