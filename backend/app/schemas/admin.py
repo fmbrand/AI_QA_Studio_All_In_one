@@ -26,6 +26,16 @@ class LLMSettingsOut(BaseModel):
     updated_by: str | None
 
 
+class PersonalKeyIn(BaseModel):
+    api_key: str = Field(min_length=10, max_length=4096)
+
+
+class PersonalKeyOut(BaseModel):
+    key_set: bool
+    key_hint: str
+    updated_at: datetime | None
+
+
 class LLMTestOut(BaseModel):
     ok: bool
     provider: str

@@ -30,9 +30,9 @@ router = APIRouter(tags=["requirements", "context"])
 
 
 @router.get("/ai/status", response_model=Envelope[AIStatusOut])
-def ai_status(_: CurrentUser) -> dict:
-    """Which language model, embedding model and OCR are active. Never returns keys."""
-    return ok(ai_runtime.status())
+def ai_status(user: CurrentUser) -> dict:
+    """Which language model (for this user), embedding model and OCR are active. Never returns keys."""
+    return ok(ai_runtime.status(user.id))
 
 
 @router.post("/projects/{project_id}/context/search", response_model=Envelope[list[ContextHit]])

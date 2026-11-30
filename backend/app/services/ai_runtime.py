@@ -20,7 +20,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.database.session import get_session_factory
 from app.integrations import sandbox
-from app.models import AIGeneration, AIPromptVersion, LLMSetting
+from app.models import AIGeneration, AIPromptVersion, Job, LLMSetting, UserAIKey
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -68,8 +68,33 @@ def config_from(row: LLMSetting) -> LLMConfig:
     )
 
 
-def llm_config() -> LLMConfig:
+def personal_key(user_id: uuid.UUID | None) -> str | None:
+    """The user's own Anthropic key, decrypted, or None."""
+    if user_id is None:
+        return None
+    with get_session_factory()() as db:
+        row = db.execute(select(UserAIKey).where(UserAIKey.user_id == user_id)).scalar_one_or_none()
+        return crypto.decrypt(row.api_key_encrypted) if row else None
+
+
+def has_personal_key(user_id: uuid.UUID | None) -> bool:
+    if user_id is None:
+        return False
+    with get_session_factory()() as db:
+        return db.execute(select(UserAIKey.id).where(UserAIKey.user_id == user_id)).first() is not None
+
+
+def llm_config(user_id: uuid.UUID | None = None) -> LLMConfig:
+    """The user's own key wins; then the super admin's UI setting; then the environment."""
     row = saved_setting()
+    key = personal_key(user_id)
+    if key is not None:
+        s = get_settings()
+        shared_claude = row is not None and row.provider == "anthropic"
+        return LLMConfig(provider="anthropic", anthropic_api_key=key,
+                         anthropic_model=(row.model if shared_claude and row.model else s.anthropic_model),
+                         anthropic_effort=row.effort if shared_claude else s.anthropic_effort,
+                         timeout=s.llm_timeout_seconds)  # fmt: skip
     if row is not None:
         return config_from(row)
     s = get_settings()
@@ -86,19 +111,21 @@ def llm_config() -> LLMConfig:
     )
 
 
-def llm_configured() -> bool:
+def llm_configured(user_id: uuid.UUID | None = None) -> bool:
     if _llm_override_set:
         return _llm_override is not None
+    if has_personal_key(user_id):
+        return True
     row = saved_setting()
     return (row.provider if row else get_settings().llm_provider) != "none"
 
 
-def get_llm() -> LLMProvider:
+def get_llm(user_id: uuid.UUID | None = None) -> LLMProvider:
     if _llm_override_set:
         if _llm_override is None:
             raise not_configured()
         return _llm_override
-    provider = build_provider(llm_config())
+    provider = build_provider(llm_config(user_id))
     if provider is None:
         raise not_configured()
     return provider
@@ -107,8 +134,8 @@ def get_llm() -> LLMProvider:
 def not_configured() -> AppError:
     return AppError(
         503, "ai_not_configured",
-        "No AI model is configured. A super admin can set one in Settings > AI model "
-        "(or set LLM_PROVIDER and its key in the backend environment).",
+        "No AI model is configured. Add your own Claude key in Settings > My Claude key, or ask a super admin "
+        "to set one for everyone in Settings > AI model.",
     )  # fmt: skip
 
 
@@ -125,14 +152,18 @@ def get_ocr() -> OCR:
     return OCR(s.tesseract_cmd, s.ocr_languages)
 
 
-def status() -> dict[str, Any]:
+def status(user_id: uuid.UUID | None = None) -> dict[str, Any]:
     s = get_settings()
     row = saved_setting()
+    personal = has_personal_key(user_id)
     if row:  # no decryption needed just to show what is active
         provider, model = row.provider, row.model or (s.anthropic_model if row.provider == "anthropic" else "")
     else:
         provider, model = describe(llm_config())
     source = "settings" if row else "environment"
+    if personal and not _llm_override_set:
+        cfg_model = row.model if row is not None and row.provider == "anthropic" and row.model else s.anthropic_model
+        provider, model, source = "anthropic", cfg_model, "personal"
     if _llm_override_set:
         provider, model = (_llm_override.name, _llm_override.model) if _llm_override else ("none", "")
     ocr = get_ocr()
@@ -171,7 +202,8 @@ def run_structured(
 
     One repair attempt is made when the reply does not validate. Provider errors are re-raised as
     LLMError so the job runner can decide whether to retry."""
-    provider = get_llm()
+    job = db.get(Job, job_id) if job_id else None
+    provider = get_llm(job.created_by if job else None)  # the requester's own key, when they added one
     attempt_request = request
     for attempt in (1, 2):
         started = time.monotonic()

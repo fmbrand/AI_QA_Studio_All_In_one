@@ -47,7 +47,7 @@ EDITABLE = (
 def create(db: Session, access: ProjectAccess, user: User, fields: dict[str, Any],
            files: list[StagedFile]) -> tuple[BugReport, Job]:  # fmt: skip
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     if fields.get("module_id"):
         get_module(db, access.project_id, fields["module_id"])

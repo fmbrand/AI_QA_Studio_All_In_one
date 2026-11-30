@@ -90,3 +90,15 @@ class LLMSetting(IdMixin, TimestampMixin, Base):
         CheckConstraint(f"provider IN {LLM_PROVIDERS}", name="provider_valid"),
         CheckConstraint(f"auth_mode IN {LLM_AUTH_MODES}", name="auth_mode_valid"),
     )
+
+
+class UserAIKey(IdMixin, TimestampMixin, Base):
+    """A user's own Anthropic API key. AI tasks that user starts run on it (and bill to their account)."""
+
+    __tablename__ = "user_ai_keys"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    api_key_encrypted: Mapped[str] = mapped_column(Text, nullable=False)  # never returned
+    key_hint: Mapped[str] = mapped_column(String(8), nullable=False)

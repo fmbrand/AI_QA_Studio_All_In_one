@@ -255,6 +255,10 @@ Test cases accept `requirement_ids` on create and update to link requirements by
 
 Others get 403. Super admins are made on the server with `scripts/superadmin.py`.
 
+Every user can manage their own Claude key: `GET`, `PUT {api_key}` (must start with `sk-ant-`, 422 `invalid_key`),
+`DELETE` on `/me/ai-key` (returns `key_set` and the last four characters only), and `POST /me/ai-key/test`. AI tasks run
+on the key of the user who started them; `/ai/status` reports `source: personal` for that user.
+
 ### Jobs, activity, dashboard, health
 
 | Method | Path | Notes |

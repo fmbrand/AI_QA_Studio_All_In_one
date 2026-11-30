@@ -6,6 +6,7 @@ import { api } from "./api";
 import type {
   AIStatus,
   LLMSettings,
+  PersonalKey,
   Activity,
   Analytics,
   CIToken,
@@ -63,6 +64,7 @@ export const keys = {
   job: (jobId: string) => ["job", jobId] as const,
   aiStatus: ["ai-status"] as const,
   llmSettings: ["admin", "llm"] as const,
+  myAIKey: ["me", "ai-key"] as const,
   requirements: (id: string, filters: Record<string, string | undefined> = {}) =>
     ["project", id, "requirements", filters] as const,
   requirement: (id: string, reqId: string) => ["project", id, "requirement", reqId] as const,
@@ -154,6 +156,9 @@ export const useAIStatus = () =>
 
 export const useLLMSettings = () =>
   useQuery({ queryKey: keys.llmSettings, queryFn: ({ signal }) => api.get<LLMSettings>("/admin/llm", signal) });
+
+export const useMyAIKey = () =>
+  useQuery({ queryKey: keys.myAIKey, queryFn: ({ signal }) => api.get<PersonalKey>("/me/ai-key", signal) });
 
 /** Polls a job every 2 s until it finishes. */
 export const useJob = (jobId: string | null) =>

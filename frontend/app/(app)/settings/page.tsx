@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/layout/app-shell";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme, type Theme } from "@/components/providers/theme-provider";
 import { LLMSettingsCard } from "@/components/shared/llm-settings-card";
+import { MyClaudeKeyCard } from "@/components/shared/my-claude-key-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -135,7 +136,7 @@ export default function SettingsPage() {
                 <dt className="text-muted-foreground">Language model</dt>
                 <dd>
                   {ai.data.llm.configured
-                    ? `${ai.data.llm.provider}${ai.data.llm.model ? ` · ${ai.data.llm.model}` : ""}`
+                    ? `${ai.data.llm.provider}${ai.data.llm.model ? ` · ${ai.data.llm.model}` : ""}${ai.data.llm.source === "personal" ? " (your own key)" : ""}`
                     : "Not configured — AI extraction is off"}
                 </dd>
                 <dt className="text-muted-foreground">Embeddings</dt>
@@ -148,6 +149,8 @@ export default function SettingsPage() {
             ) : null}
           </CardContent>
         </Card>
+
+        <MyClaudeKeyCard />
 
         {user?.is_superadmin && <LLMSettingsCard />}
       </div>

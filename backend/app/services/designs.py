@@ -181,7 +181,7 @@ def upload_screens(db: Session, access: ProjectAccess, user: User, staged: list[
     activity.record(db, project_id=access.project_id, actor_id=user.id, action="design.uploaded",
                     entity_type="design_screen", entity_id=screens[0].id,
                     summary=f"Uploaded {len(screens)} screen(s)")  # fmt: skip
-    job = _queue_analysis(db, access.project_id, user.id, screens) if ai_runtime.llm_configured() else None
+    job = _queue_analysis(db, access.project_id, user.id, screens) if ai_runtime.llm_configured(user.id) else None
     return screens, job
 
 
@@ -194,7 +194,7 @@ def _queue_analysis(db: Session, project_id: uuid.UUID, user_id: uuid.UUID, scre
 
 def analyze(db: Session, access: ProjectAccess, user: User, screen_ids: list[uuid.UUID]) -> Job:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     screens = [get_screen(db, access.project_id, sid) for sid in dict.fromkeys(screen_ids)]
     busy = [s.name for s in screens if s.status == "analyzing"]
@@ -436,6 +436,7 @@ def run_import(db: Session, job: Job, report: Any) -> dict[str, Any]:
     module_id = uuid.UUID(job.input["module_id"]) if job.input.get("module_id") else None
     position = _next_position(db, file.project_id)
     layers = {s.id: texts.get(s.figma_node_id or "", []) for s in screens}
+    ai_on = ai_runtime.llm_configured(job.created_by)
     for offset, node_id in enumerate(n for n in todo if n in images):
         screen_id = uuid7()
         key = _store_image(file.project_id, screen_id, images[node_id], ".png")
@@ -443,7 +444,7 @@ def run_import(db: Session, job: Job, report: Any) -> dict[str, Any]:
                               figma_file_id=file.id, figma_node_id=node_id, name=(names.get(node_id) or node_id)[:300],
                               position=position + offset, filename=f"{node_id}.png", content_type="image/png",
                               storage_key=key, created_by=job.created_by,
-                              status="analyzing" if ai_runtime.llm_configured() else "pending")  # fmt: skip
+                              status="analyzing" if ai_on else "pending")  # fmt: skip
         db.add(screen)
         screens.append(screen)
         layers[screen_id] = texts.get(node_id, [])
@@ -452,6 +453,6 @@ def run_import(db: Session, job: Job, report: Any) -> dict[str, Any]:
                     summary=f"Imported {len(screens)} frame(s) from {file.name}")  # fmt: skip
     db.commit()
     result: dict[str, Any] = {"imported": len(screens), "skipped": len(node_ids) - len(screens), "analyzed": 0}
-    if screens and ai_runtime.llm_configured():
+    if screens and ai_on:
         result.update(run_analysis(db, job, report, [s.id for s in screens], layers))
     return result

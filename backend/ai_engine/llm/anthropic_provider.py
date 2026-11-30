@@ -61,7 +61,9 @@ class AnthropicProvider:
             else:
                 response = self._client.messages.create(**params)
         except anthropic.AuthenticationError as exc:
-            raise LLMError("Anthropic rejected the API key. Check ANTHROPIC_API_KEY.", retryable=False) from exc
+            raise LLMError(
+                "Anthropic rejected the API key. Check that it is correct and not revoked.", retryable=False
+            ) from exc
         except anthropic.PermissionDeniedError as exc:
             raise LLMError("The Anthropic API key lacks permission for this model.", retryable=False) from exc
         except anthropic.NotFoundError as exc:

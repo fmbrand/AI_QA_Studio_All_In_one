@@ -29,7 +29,7 @@ EDITABLE = ("title", "description", "impact", "suggestion", "priority", "categor
 def start(db: Session, access: ProjectAccess, user: User, module_ids: list[uuid.UUID], include_designs: bool,
           instructions: str | None) -> tuple[GapAnalysis, Job]:  # fmt: skip
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     for mid in module_ids:
         get_module(db, access.project_id, mid)

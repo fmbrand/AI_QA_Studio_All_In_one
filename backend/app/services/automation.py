@@ -320,7 +320,7 @@ def start_generation(
     db: Session, access: ProjectAccess, user: User, data: dict[str, Any], idempotency_key: str | None
 ) -> Job:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     _approved_cases(db, access.project_id, data["test_case_ids"])
     if data.get("environment_id"):
@@ -468,7 +468,7 @@ def run_generation(db: Session, job: Job, report: Any) -> dict[str, Any]:
 
 def start_explanation(db: Session, access: ProjectAccess, user: User, script_id: uuid.UUID) -> Job:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     s = get_script(db, access.project_id, script_id)
     return jobs.enqueue(

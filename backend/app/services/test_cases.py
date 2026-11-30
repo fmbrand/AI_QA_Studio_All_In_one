@@ -308,7 +308,7 @@ def create_suite(db: Session, access: ProjectAccess, user: User, name: str, desc
 def start_generation(db: Session, access: ProjectAccess, user: User, params: dict[str, Any],
                      idempotency_key: str | None) -> Job:  # fmt: skip
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     for mid in params["module_ids"]:
         get_module(db, access.project_id, mid)

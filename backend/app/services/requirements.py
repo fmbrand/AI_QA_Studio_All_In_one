@@ -272,7 +272,7 @@ def delete(db: Session, access: ProjectAccess, user: User, requirement_id: uuid.
 def start_extraction(db: Session, access: ProjectAccess, user: User, document_ids: list[uuid.UUID],
                      instructions: str | None, idempotency_key: str | None) -> Job:  # fmt: skip
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     if idempotency_key:
         existing = db.execute(

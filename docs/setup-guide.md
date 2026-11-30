@@ -94,6 +94,10 @@ Without the worker, uploads stay "Queued". Several workers can run at once. The 
   account signed in on the server**: run `ant auth login` on the machine that runs the API and worker (`--no-browser`
   over SSH). That is an Anthropic Console account billed to its organization; Claude.ai Pro/Max chat subscriptions
   cannot be used by other apps. **Use server environment** removes the UI setting.
+- **Each user's own Claude key.** Any user can open **Settings › My Claude key**, click **Get my key** (their
+  Anthropic account page), create a key and paste it. AI tasks that user starts then run on their key and bill to their
+  own Anthropic account; it takes priority over the shared model. Keys are encrypted, never shown again, and visible to
+  nobody else. Claude.ai Pro/Max subscriptions cannot be used by other apps, so this is a key, not a sign-in.
 - **Language model in the environment.** Without a UI setting, set `LLM_PROVIDER` in `backend/.env` and restart the API and worker:
   - Claude: `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY=...` (or leave the key empty and sign in with `ant auth login`). Default model `claude-opus-5-5`, effort `high`.
   - OpenAI: `LLM_PROVIDER=openai`, `OPENAI_API_KEY`, `OPENAI_MODEL`.

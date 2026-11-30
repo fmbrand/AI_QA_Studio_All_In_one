@@ -406,7 +406,7 @@ def get_artifact(db: Session, project_id: uuid.UUID, result_id: uuid.UUID, artif
 
 def start_analysis(db: Session, access: ProjectAccess, user: User, result_id: uuid.UUID) -> Job:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     r = get_result(db, access.project_id, result_id)
     if r.status not in FAILED:

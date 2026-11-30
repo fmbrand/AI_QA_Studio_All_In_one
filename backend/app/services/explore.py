@@ -69,7 +69,7 @@ class ToolSession(Protocol):
 
 def start(db: Session, access: ProjectAccess, user: User, data: dict[str, Any]) -> ExploreSession:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     if not sandbox.configured():
         raise sandbox.not_configured()

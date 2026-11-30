@@ -1,11 +1,13 @@
 """Super-admin AI model settings: only super admins, keys encrypted and never returned, DB overrides env."""
 
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from ai_engine.llm.base import LLMError
 from ai_engine.llm.fake import ScriptedProvider
-from app.models import LLMSetting, User
+from app.models import Job, LLMSetting, User
 from app.services import ai_runtime, llm_settings
 from tests.conftest import register
 
@@ -78,3 +80,43 @@ def test_llm_settings_lifecycle(client: TestClient, session_factory, monkeypatch
     # Reset falls back to the environment (LLM_PROVIDER=none in tests).
     data = admin.delete("/api/v1/admin/llm").json()["data"]
     assert data["source"] == "environment" and not ai_runtime.llm_configured()
+
+
+def test_personal_claude_key(client: TestClient, session_factory, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    alice = register(client, "alice@example.com")
+    bob = register(client, "bob@example.com")
+    assert alice.get("/api/v1/me/ai-key").json()["data"] == {"key_set": False, "key_hint": "", "updated_at": None}
+    assert not ai_runtime.llm_configured(uuid.UUID(alice.user["id"]))
+
+    assert alice.put("/api/v1/me/ai-key", json={"api_key": "not-a-claude-key"}).json()["code"] == "invalid_key"
+    res = alice.put("/api/v1/me/ai-key", json={"api_key": " sk-ant-alice-key-4321 "})
+    assert res.status_code == 200 and "sk-ant-alice" not in res.text
+    assert res.json()["data"]["key_hint"] == "4321"
+
+    a_id, b_id = uuid.UUID(alice.user["id"]), uuid.UUID(bob.user["id"])
+    assert ai_runtime.llm_configured(a_id) and not ai_runtime.llm_configured(b_id)  # only Alice gets AI
+    cfg = ai_runtime.llm_config(a_id)
+    assert (cfg.provider, cfg.anthropic_api_key) == ("anthropic", "sk-ant-alice-key-4321")
+    assert alice.get("/api/v1/ai/status").json()["data"]["llm"]["source"] == "personal"
+    assert bob.get("/api/v1/ai/status").json()["data"]["llm"]["source"] == "environment"
+    assert bob.get("/api/v1/me/ai-key").json()["data"]["key_set"] is False  # keys are per user
+
+    # The worker uses the key of whoever started the job.
+    with session_factory() as db:
+        job = Job(kind="probe", created_by=a_id)
+        db.add(job)
+        db.commit()
+        used: list[str | None] = []
+        monkeypatch.setattr(ai_runtime, "build_provider", lambda c: used.append(c.anthropic_api_key) or None)
+        try:
+            ai_runtime.get_llm(job.created_by)
+        except Exception:  # noqa: BLE001, S110 - only the chosen key matters here
+            pass
+    assert used == ["sk-ant-alice-key-4321"]
+
+    monkeypatch.setattr(llm_settings, "build_provider", lambda _cfg: ScriptedProvider([{"ok": True}]))
+    assert alice.post("/api/v1/me/ai-key/test").json()["data"]["ok"]
+    assert bob.post("/api/v1/me/ai-key/test").json()["data"]["message"] == "Save your key first."
+
+    assert alice.delete("/api/v1/me/ai-key").json()["data"]["key_set"] is False
+    assert not ai_runtime.llm_configured(a_id)

@@ -159,7 +159,7 @@ def list_for(db: Session, project_id: uuid.UUID, requirement_id: uuid.UUID | Non
 
 def start_suggestions(db: Session, access: ProjectAccess, user: User, analysis_id: uuid.UUID) -> Job:
     ensure_active(access)
-    if not ai_runtime.llm_configured():
+    if not ai_runtime.llm_configured(user.id):
         raise ai_runtime.not_configured()
     a = get(db, access.project_id, analysis_id)
     if a.status == "suggesting":

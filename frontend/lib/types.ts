@@ -302,7 +302,7 @@ export interface ContextHit {
 }
 
 export interface AIStatus {
-  llm: { configured: boolean; provider: string; model: string; source?: "settings" | "environment" };
+  llm: { configured: boolean; provider: string; model: string; source?: "settings" | "environment" | "personal" };
   embeddings: { provider: string; model: string; dimensions: number };
   ocr: { available: boolean; languages: string };
   sandbox: { configured: boolean; engine: string; image: string };
@@ -321,6 +321,12 @@ export interface LLMSettings {
   effort: string;
   updated_at: string | null;
   updated_by: string | null;
+}
+
+export interface PersonalKey {
+  key_set: boolean;
+  key_hint: string;
+  updated_at: string | null;
 }
 
 export interface LLMTest {
