@@ -14,7 +14,7 @@ from ai_engine.prompts import test_case_generation as prompt
 from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.core.pagination import page_meta, paginate
-from app.models import Job, Module, Project, TestCase, TestCaseVersion, TestSuite, User
+from app.models import Job, Module, Project, Requirement, RequirementVersion, TestCase, TestCaseVersion, TestSuite, User
 from app.repositories.access import ProjectAccess
 from app.services import activity, ai_runtime, jobs, sources
 from app.services.keys import next_key
@@ -142,12 +142,34 @@ def _check_refs(db: Session, project_id: uuid.UUID, module_id: uuid.UUID | None,
             raise not_found("Test suite")
 
 
+def requirement_refs(db: Session, project_id: uuid.UUID, requirement_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
+    """Citations a person adds by hand: the requirement at its current version (quote = its title)."""
+    if not requirement_ids:
+        return []
+    rows = db.execute(
+        select(Requirement, RequirementVersion)
+        .join(RequirementVersion, RequirementVersion.id == Requirement.current_version_id)
+        .where(Requirement.project_id == project_id, Requirement.id.in_(requirement_ids),
+               Requirement.deleted_at.is_(None))
+    ).all()  # fmt: skip
+    if len(rows) != len(set(requirement_ids)):
+        raise not_found("Requirement")
+    return [{"type": "requirement", "requirement_id": str(r.id), "key": r.key, "version": r.current_version_no,
+             "quote": v.title} for r, v in rows]  # fmt: skip
+
+
+def _with_requirements(refs: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [r for r in refs if r.get("type") != "requirement"] + new
+
+
 def create_manual(db: Session, access: ProjectAccess, user: User, data: dict[str, Any]) -> TestCase:
     ensure_active(access)
     suite_id = data.pop("suite_id", None)
+    refs = requirement_refs(db, access.project_id, data.pop("requirement_ids", None) or [])
+    refs += data.pop("extra_refs", [])
     _check_refs(db, access.project_id, data.get("module_id"), suite_id)
     data["title"] = check_title(data["title"])
-    tc = _new_case(db, access.project_id, user.id, suite_id, data, origin="manual")
+    tc = _new_case(db, access.project_id, user.id, suite_id, data, origin="manual", source_refs=refs)
     activity.record(
         db,
         project_id=access.project_id,
@@ -172,14 +194,19 @@ def update(db: Session, access: ProjectAccess, user: User, case_id: uuid.UUID, c
         suite_id = changes.pop("suite_id")
         _check_refs(db, access.project_id, None, suite_id)
         tc.suite_id = suite_id
+    refs = current.source_refs
+    if "requirement_ids" in changes:
+        refs = _with_requirements(refs, requirement_refs(db, access.project_id, changes.pop("requirement_ids") or []))
+    if "_requirement_refs" in changes:  # impact analysis: cite the requirement's new version
+        refs = _with_requirements(refs, changes.pop("_requirement_refs"))
     values = {f: getattr(current, f) for f in FIELDS} | changes
     values["title"] = check_title(values["title"])
     _check_refs(db, access.project_id, values["module_id"], None)
     b, a = activity.diff({f: getattr(current, f) for f in FIELDS}, values)
-    if not a:
+    if not a and refs == current.source_refs:
         raise AppError(409, "no_change", "Nothing changed")
     version = TestCaseVersion(test_case_id=tc.id, project_id=access.project_id, version=tc.current_version_no + 1,
-                              origin="edit", source_refs=current.source_refs, confidence=current.confidence,
+                              origin="edit", source_refs=refs, confidence=current.confidence,
                               change_reason=change_reason, created_by=user.id, **values)  # fmt: skip
     db.add(version)
     db.flush()

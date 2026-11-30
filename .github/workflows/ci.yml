@@ -138,5 +138,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: docker build -t ai-qa-studio-api ./backend
+      - run: docker build --build-context runner=./automation/playwright -t ai-qa-studio-api ./backend
       - run: docker build -t ai-qa-studio-web ./frontend

@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.models import DocumentVersion, Job
-from app.services import automation, bugs, context, designs, explore, gaps, requirements, runs, test_cases
+from app.services import automation, bugs, context, designs, explore, gaps, impact, requirements, runs, test_cases
 from app.worker.runner import JobError, Report, handler
 
 
@@ -132,3 +132,14 @@ def explore_app(db: Session, job: Job, report: Report) -> dict[str, Any]:
 
 run_automation.on_failure = runs.mark_failed  # type: ignore[attr-defined]
 explore_app.on_failure = explore.mark_failed  # type: ignore[attr-defined]
+
+
+# ---- Phase 5 ------------------------------------------------------------------------------------
+
+
+@handler(impact.JOB)
+def suggest_impact(db: Session, job: Job, report: Report) -> dict[str, Any]:
+    return impact.run_suggestions(db, job, report)
+
+
+suggest_impact.on_failure = impact.mark_failed  # type: ignore[attr-defined]

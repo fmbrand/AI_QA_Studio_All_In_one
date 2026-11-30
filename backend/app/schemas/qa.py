@@ -112,6 +112,7 @@ class TestCaseIn(BaseModel):
     user_role: str | None = Field(default=None, max_length=120)
     preconditions: str = Field(default="", max_length=5000)
     steps: list[str] = Field(default_factory=list, max_length=30)
+    requirement_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20, description="Requirements it tests")
 
     _s = field_validator("steps")(_lines)
 
@@ -126,6 +127,7 @@ class TestCaseUpdateIn(BaseModel):
     user_role: str | None = Field(default=None, max_length=120)
     preconditions: str | None = Field(default=None, max_length=5000)
     steps: list[str] | None = Field(default=None, max_length=30)
+    requirement_ids: list[uuid.UUID] | None = Field(default=None, max_length=20, description="Replaces the links")
     change_reason: str | None = Field(default=None, max_length=500)
 
 

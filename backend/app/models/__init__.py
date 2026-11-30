@@ -11,6 +11,15 @@ from app.models.automation import (
     ExploreSession,
     TestEnvironment,
 )
+from app.models.collab import (
+    Assignment,
+    CIToken,
+    Comment,
+    GitHubConnection,
+    GitHubPush,
+    ImpactAnalysis,
+    Notification,
+)
 from app.models.context import ContextChunk
 from app.models.design import DesignComponent, DesignScreen, FigmaConnection, FigmaFile
 from app.models.document import DocumentExtraction, DocumentVersion, UploadedDocument
@@ -21,6 +30,13 @@ from app.models.requirement import KeyCounter, Requirement, RequirementVersion
 from app.models.user import RefreshToken, User
 
 __all__ = [
+    "Assignment",
+    "CIToken",
+    "Comment",
+    "GitHubConnection",
+    "GitHubPush",
+    "ImpactAnalysis",
+    "Notification",
     "AutomationResult",
     "AutomationRun",
     "AutomationScript",

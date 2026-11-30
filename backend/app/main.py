@@ -7,7 +7,7 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
-from app.api.v1 import activity, auth, automation, documents, modules, projects, qa, requirements
+from app.api.v1 import activity, auth, automation, collab, documents, modules, projects, qa, requirements
 from app.core.config import get_settings
 from app.core.context import request_id_var
 from app.core.errors import install_error_handlers
@@ -21,7 +21,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="AI QA Studio API",
         version="0.1.0",
-        description="Phase 1: authentication, projects, members, modules, documents, jobs and activity.",
+        description="AI QA Studio: projects, context engine, QA modules, automation, traceability and collaboration.",
         docs_url="/api/docs",
         redoc_url=None,
         openapi_url="/api/openapi.json",
@@ -61,7 +61,7 @@ def create_app() -> FastAPI:
             conn.execute(text("SELECT 1"))
         return {"data": {"status": "ok", "database": "ok"}}
 
-    for module in (auth, projects, modules, documents, requirements, qa, automation, activity):
+    for module in (auth, projects, modules, documents, requirements, qa, automation, collab, activity):
         api.include_router(module.router)
     app.include_router(api)
     return app

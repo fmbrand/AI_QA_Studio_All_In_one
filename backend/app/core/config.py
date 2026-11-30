@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     # How a container reaches services on the host when an environment points at localhost.
     sandbox_host_alias: str = "host.containers.internal"
     explore_max_steps: int = 25
+    # Phase 5: GitHub. RUNNER_DIR holds automation/playwright's support files (set in the Docker image).
+    github_api_url: str = "https://api.github.com"
+    runner_dir: Path | None = None
     explore_approval_timeout_seconds: int = 600
 
     # Context engine

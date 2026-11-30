@@ -28,6 +28,8 @@ COPY ai_engine ./ai_engine
 COPY app ./app
 COPY scripts ./scripts
 COPY evals ./evals
+# Runner support files pushed to GitHub with automation suites (build context "runner" = automation/playwright).
+COPY --from=runner . ./runner
 
 RUN useradd --system --uid 10001 appuser \
     && mkdir -p /data/storage \
@@ -35,6 +37,6 @@ RUN useradd --system --uid 10001 appuser \
     && chmod -R a+rX /opt/models
 USER appuser
 
-ENV STORAGE_LOCAL_DIR=/data/storage
+ENV STORAGE_LOCAL_DIR=/data/storage \n    RUNNER_DIR=/app/runner
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

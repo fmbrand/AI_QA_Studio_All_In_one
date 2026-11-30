@@ -287,7 +287,7 @@ def mark_failed(db: Session, job: Job) -> None:
 def run_out(db: Session, run: AutomationRun, detail: bool = False) -> dict[str, Any]:
     script = db.get(AutomationScript, run.script_id)
     version = db.get(AutomationScriptVersion, run.script_version_id)
-    env = db.get(TestEnvironment, run.environment_id)
+    env = db.get(TestEnvironment, run.environment_id) if run.environment_id else None
     out = {
         c: getattr(run, c)
         for c in (
@@ -303,6 +303,9 @@ def run_out(db: Session, run: AutomationRun, detail: bool = False) -> dict[str, 
             "started_at",
             "finished_at",
             "created_at",
+            "source",
+            "ci_url",
+            "commit_sha",
         )
     }
     out |= {
@@ -314,7 +317,7 @@ def run_out(db: Session, run: AutomationRun, detail: bool = False) -> dict[str, 
         },
         "environment": {
             "id": run.environment_id,
-            "name": env.name if env else "",
+            "name": env.name if env else (run.ci_environment or "CI"),
             "base_url": env.base_url if env else "",
         },
     }

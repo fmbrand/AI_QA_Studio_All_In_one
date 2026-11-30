@@ -122,9 +122,11 @@ class AutomationRun(IdMixin, TimestampMixin, Base):
     script_version_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("automation_script_versions.id"), nullable=False
     )
-    environment_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("test_environments.id"), nullable=False
-    )
+    environment_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("test_environments.id"))
+    source: Mapped[str] = mapped_column(String(16), nullable=False, default="sandbox", server_default="sandbox")
+    ci_url: Mapped[str | None] = mapped_column(String(500))  # where a CI-reported run lives
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    ci_environment: Mapped[str | None] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="queued", server_default="queued")
     job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("jobs.id", ondelete="SET NULL"))
     totals: Mapped[dict[str, int]] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
@@ -134,12 +136,14 @@ class AutomationRun(IdMixin, TimestampMixin, Base):
     error: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    triggered_by: Mapped[uuid.UUID] = _user_fk()
+    triggered_by: Mapped[uuid.UUID | None] = _user_fk(nullable=True)  # null for CI-reported runs
 
     __table_args__ = (
         Index("uq_automation_runs_project_key", "project_id", "key", unique=True),
         Index("ix_automation_runs_project_created", "project_id", "created_at"),
         CheckConstraint(f"status IN {RUN_STATUSES}", name="status_valid"),
+        CheckConstraint("source IN ('sandbox', 'ci')", name="source_valid"),
+        CheckConstraint("source = 'ci' OR environment_id IS NOT NULL", name="sandbox_has_environment"),
     )
 
 

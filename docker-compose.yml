@@ -4,7 +4,10 @@
 # Web: http://localhost:3000   API docs: http://localhost:8000/api/docs
 
 x-backend: &backend
-  build: ./backend
+  build:
+    context: ./backend
+    additional_contexts:
+      runner: ./automation/playwright
   env_file: .env
   environment:
     DATABASE_URL: postgresql+psycopg://qa:${POSTGRES_PASSWORD:-qa}@db:5432/ai_qa_studio
