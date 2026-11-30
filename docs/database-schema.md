@@ -1,4 +1,4 @@
-# Database schema (Phases 1–4)
+# Database schema (Phases 1–5)
 
 PostgreSQL, managed only through Alembic migrations (`backend/app/database/migrations`). UUID v7 primary keys, `created_at`/`updated_at` timestamps, foreign keys with explicit `ON DELETE` behaviour. CI runs `alembic check` to fail on drift between models and migrations.
 
@@ -58,9 +58,16 @@ erDiagram
 | `test_cases`, `test_case_versions` | Stable identity plus immutable versions, like requirements | Key `TC_001`; version check `title LIKE 'Verify that %'`; `source_refs` JSON; `status` ∈ draft, approved, rejected |
 | `bug_reports` | A generated bug report | Key `BUG-001`; reported inputs kept apart from generated fields; `steps` and `preconditions` JSON `{text, basis}`; `severity`, `priority` (P0–P3); `needs_confirmation`; `style`; `status` ∈ generating, draft, final, failed; `version` |
 | `attachments` | Evidence files on bug reports and run artifacts | `entity_type` ∈ bug_report, automation_result; `storage_key`, `content_type`, `size_bytes` |
+| `impact_analyses` | A requirement change and what it touches (Phase 5) | `requirement_id`, `from_version`, `to_version`, `impact` (snapshot), `suggestions` (items with `kind` ∈ review, update, new and a `decision`), `status` ∈ ready, suggesting, failed, closed |
+| `comments` | Discussion on an artifact | `entity_type` ∈ requirement, gap, test_case, bug_report, automation_script, design_screen; `entity_id`, `author_id`, `body`, `mentions` (uuid[]), `edited_at`, `deleted_at` |
+| `assignments` | One reviewer per artifact | Unique `(entity_type, entity_id)`; `assignee_id`, `assigned_by` |
+| `notifications` | A user's inbox | `kind` ∈ mention, assignment, comment; `entity_type`, `entity_id`, `summary`, `read_at` |
+| `github_connections` | One repository per project | `repository`, `base_branch`, `path`, `token_encrypted` (never returned), `github_login` |
+| `github_pushes` | Suites pushed as pull requests | `script_version`, `branch`, `commit_sha`, `pr_number`, `pr_url` |
+| `ci_tokens` | CI result reporting | `token_hash` (SHA-256, unique), `prefix`, `last_used_at`, `revoked_at` |
 | `test_environments` | Where automation may run (Phase 4) | `base_url`, `allowed_hosts`, `secret_names`, `secrets_encrypted` (Fernet JSON, never returned), `capture`, `authorized_by/at`, `version`; unique `(project_id, lower(name))` |
 | `automation_scripts`, `automation_script_versions` | A Playwright suite and its immutable versions | Key `AUTO-001`; `test_case_ids`; `approved_version_id` is what runs; versions hold `files`, `violations`, `assumptions`, `test_case_versions`, `explanation`, `origin` ∈ ai, manual, edit |
-| `automation_runs` | One sandbox execution | Key `RUN-001`; `script_version_id`, `environment_id`; `status` ∈ queued, running, passed, failed, error, cancelled; `totals`, `duration_ms`, `exit_code`, redacted `log` |
+| `automation_runs` | One sandbox or CI execution | Key `RUN-001`; `script_version_id`, `environment_id`; `status` ∈ queued, running, passed, failed, error, cancelled; `source` ∈ sandbox, ci (CI runs have no environment, but `ci_url`, `commit_sha`, `ci_environment`); `totals`, `duration_ms`, `exit_code`, redacted `log` |
 | `automation_results` | One test in a run | `status` (Playwright's), `error_message`/`error_stack`, `artifacts` (attachment ids), `analysis` (AI, evidence-checked), `test_case_id`, `bug_id` |
 | `explore_sessions`, `explore_actions` | Explore agent runs and the log of every tool call | Sessions: `start_url`, `goal`, `status`, `findings`, `summary`; actions: `tool`, `arguments` (placeholders, never secret values), `needs_approval`, `status` ∈ executed, failed, pending, approved, rejected, blocked, expired, `decided_by/at` |
 | `jobs` | Background work and its queue | `status` ∈ queued, running, succeeded, failed, cancelled; `progress`, `stage`, `attempts`, `locked_at`; JSON `input` / `result` |
@@ -86,4 +93,4 @@ The `vector` extension is created by migration `0002_context_engine`; the databa
 
 ## Coming in later phases
 
-Phase 5 `trace_links` and project snapshots. See the blueprint for the full model.
+Traceability links are derived from the artifacts instead of a `trace_links` table (see the architecture). Project snapshots and the purge job are Phase 6.

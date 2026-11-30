@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { EnvironmentsPanel } from "@/components/automation/environments-panel";
 import { ExplorePanel } from "@/components/automation/explore-panel";
+import { GitHubPanel } from "@/components/automation/github-panel";
 import { RunsPanel } from "@/components/automation/runs-panel";
 import { ScriptsPanel } from "@/components/automation/scripts-panel";
 import { useCurrentProject } from "@/components/project/project-context";
@@ -15,6 +16,7 @@ const SECTIONS = [
   { id: "runs", label: "Runs" },
   { id: "explore", label: "Explore" },
   { id: "environments", label: "Environments" },
+  { id: "github", label: "GitHub & CI" },
 ] as const;
 type Section = (typeof SECTIONS)[number]["id"];
 
@@ -58,6 +60,7 @@ export default function AutomationPage() {
       {section === "runs" && <RunsPanel projectId={project.id} canEdit={canEdit} openRunId={openRun} onOpen={setOpenRun} />}
       {section === "explore" && <ExplorePanel projectId={project.id} canEdit={canEdit} />}
       {section === "environments" && <EnvironmentsPanel projectId={project.id} canAdmin={canAdmin && !archived} />}
+      {section === "github" && <GitHubPanel projectId={project.id} canAdmin={canAdmin && !archived} />}
     </>
   );
 }

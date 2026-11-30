@@ -20,6 +20,8 @@ const TABS = [
   { segment: "test-cases", label: "Test cases" },
   { segment: "bugs", label: "Bug reports" },
   { segment: "automation", label: "Automation" },
+  { segment: "traceability", label: "Traceability" },
+  { segment: "reports", label: "Reports" },
   { segment: "documents", label: "Documents" },
   { segment: "knowledge", label: "Knowledge search" },
   { segment: "modules", label: "Modules" },

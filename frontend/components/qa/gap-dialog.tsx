@@ -12,6 +12,7 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { api, errorMessage } from "@/lib/api";
 import type { Gap, Module } from "@/lib/types";
 import { GAP_CATEGORY_LABELS, GAP_STATUS_LABELS, PRIORITY_LABELS } from "@/lib/utils";
+import { CommentsPanel } from "@/components/collab/comments-panel";
 
 interface Props {
   projectId: string;
@@ -146,6 +147,7 @@ export function GapDialog({ projectId, gap, modules, canEdit, onClose }: Props) 
             </Button>
           </div>
         )}
+        {<CommentsPanel projectId={projectId} entityType="gap" entityId={gap.id} canAssign={canEdit} />}
       </DialogContent>
     </Dialog>
   );

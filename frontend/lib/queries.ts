@@ -6,6 +6,15 @@ import { api } from "./api";
 import type {
   AIStatus,
   Activity,
+  Analytics,
+  CIToken,
+  EntityType,
+  GitHubStatus,
+  ImpactAnalysis,
+  NotificationItem,
+  Thread,
+  TraceMatrix,
+  TraceRow,
   AutomationRun,
   AutomationScript,
   ExploreSession,
@@ -290,3 +299,68 @@ export const useExploreSession = (id: string, sessionId: string | null) =>
     enabled: !!sessionId,
     refetchInterval: (q) => live(q.state.data?.status, ["queued", "running", "awaiting_approval"]),
   });
+
+// ---- Phase 5 ------------------------------------------------------------------------------------
+
+export const useTraceability = (id: string, filters: Filters = {}) =>
+  useQuery({
+    queryKey: ["project", id, "traceability", filters],
+    queryFn: () => api.get<TraceMatrix>(`/projects/${id}/traceability${qs(filters)}`),
+    staleTime: 0, // derived from every other artifact: always recompute when opened
+  });
+
+export const useRequirementTrace = (id: string, reqId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "traceability", "req", reqId],
+    queryFn: () => api.get<TraceRow>(`/projects/${id}/traceability/requirements/${reqId}`),
+    staleTime: 0, // derived from every other artifact: always recompute when opened
+    enabled: !!reqId,
+  });
+
+export const useImpactAnalyses = (id: string, reqId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "impact", reqId],
+    queryFn: () => api.get<ImpactAnalysis[]>(`/projects/${id}/impact-analyses${qs({ requirement_id: reqId ?? undefined })}`),
+    enabled: !!reqId,
+  });
+
+export const useImpact = (id: string, analysisId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "impact-analysis", analysisId],
+    queryFn: () => api.get<ImpactAnalysis>(`/projects/${id}/impact-analyses/${analysisId}`),
+    enabled: !!analysisId,
+    refetchInterval: (q) => live(q.state.data?.status, ["suggesting"]),
+  });
+
+export const useAnalytics = (id: string, filters: Filters = {}) =>
+  useQuery({
+    queryKey: ["project", id, "analytics", filters],
+    queryFn: () => api.get<Analytics>(`/projects/${id}/analytics${qs(filters)}`),
+    staleTime: 0, // derived from every other artifact: always recompute when opened
+  });
+
+export const useThread = (id: string, entityType: EntityType, entityId: string | null) =>
+  useQuery({
+    queryKey: ["project", id, "thread", entityType, entityId],
+    queryFn: () => api.get<Thread>(`/projects/${id}/comments${qs({ entity_type: entityType, entity_id: entityId ?? undefined })}`),
+    enabled: !!entityId,
+  });
+
+export const useNotifications = () =>
+  useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => api.get<{ unread: number; items: NotificationItem[] }>("/notifications"),
+    refetchInterval: 30_000,
+  });
+
+export const useMyAssignments = () =>
+  useQuery({
+    queryKey: ["my-assignments"],
+    queryFn: () => api.get<{ entity_type: EntityType; entity_id: string; project_id: string; label: string; assigned_at: string }[]>("/me/assignments"),
+  });
+
+export const useGitHub = (id: string) =>
+  useQuery({ queryKey: ["project", id, "github"], queryFn: () => api.get<GitHubStatus>(`/projects/${id}/github`) });
+
+export const useCITokens = (id: string, enabled: boolean) =>
+  useQuery({ queryKey: ["project", id, "ci-tokens"], queryFn: () => api.get<CIToken[]>(`/projects/${id}/ci-tokens`), enabled });

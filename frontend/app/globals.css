@@ -26,6 +26,12 @@
   --ring: oklch(0.47 0.16 262);
   --sidebar: oklch(0.975 0.004 260);
   --radius: 0.5rem;
+  /* Charts: validated categorical slots 1-2 and the fixed status palette (see components/charts.tsx). */
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-good: #0aac23;
+  --viz-warning: #fbb315;
+  --viz-critical: #dc3c3d;
 }
 
 .dark {
@@ -51,6 +57,8 @@
   --input: oklch(0.33 0.012 260);
   --ring: oklch(0.68 0.15 262);
   --sidebar: oklch(0.19 0.011 260);
+  --viz-1: #338ced;
+  --viz-2: #e76624;
 }
 
 @theme inline {

@@ -16,6 +16,7 @@ import { api, download, errorMessage, fetchFile } from "@/lib/api";
 import { useBug } from "@/lib/queries";
 import type { BugLine, BugReport, BugStyle, Module } from "@/lib/types";
 import { BUG_FIELD_LABELS, BUG_PRIORITIES, formatBytes, parseLines, SEVERITY_LABELS } from "@/lib/utils";
+import { CommentsPanel } from "@/components/collab/comments-panel";
 
 interface Props {
   projectId: string;
@@ -376,6 +377,7 @@ export function BugDialog({ projectId, bugId, modules, canEdit, onClose }: Props
             </div>
           ))
         )}
+        {bugId && <CommentsPanel projectId={projectId} entityType="bug_report" entityId={bugId} canAssign={canEdit} />}
       </DialogContent>
     </Dialog>
   );

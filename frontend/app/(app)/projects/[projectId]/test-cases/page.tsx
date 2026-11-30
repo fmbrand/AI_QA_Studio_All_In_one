@@ -18,7 +18,7 @@ import { Input, Select } from "@/components/ui/form";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/ui/states";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { api, download, errorMessage } from "@/lib/api";
-import { keys, useAIStatus, useJobs, useModules, useTestCases } from "@/lib/queries";
+import { keys, useAIStatus, useJobs, useModules, useRequirements, useTestCases } from "@/lib/queries";
 import type { GenerationResult, Job, TestCaseDetail } from "@/lib/types";
 import { PRIORITY_LABELS, REQUIREMENT_STATUS_LABELS, TEST_TYPE_LABELS } from "@/lib/utils";
 
@@ -26,6 +26,7 @@ export default function TestCasesPage() {
   const { project, canEdit } = useCurrentProject();
   const queryClient = useQueryClient();
   const modules = useModules(project.id);
+  const requirements = useRequirements(project.id);
   const ai = useAIStatus();
   const jobs = useJobs(project.id);
   const [filters, setFilters] = useState({ status: "", module_id: "", test_type: "", priority: "" });
@@ -285,6 +286,7 @@ export default function TestCasesPage() {
           </DialogHeader>
           <TestCaseForm
             modules={modules.data ?? []}
+            requirements={requirements.data ?? []}
             submitLabel="Add test case"
             onCancel={() => setCreating(false)}
             onSubmit={async (input) => {
@@ -306,7 +308,7 @@ export default function TestCasesPage() {
           queryClient.invalidateQueries({ queryKey: keys.jobs(project.id) });
         }}
       />
-      <TestCaseDialog projectId={project.id} caseId={openId} modules={modules.data ?? []} canEdit={canEdit} onClose={() => setOpenId(null)} />
+      <TestCaseDialog projectId={project.id} caseId={openId} modules={modules.data ?? []} requirements={requirements.data ?? []} canEdit={canEdit} onClose={() => setOpenId(null)} />
     </>
   );
 }

@@ -16,6 +16,7 @@ import type { Module, RequirementDetail, RequirementInput } from "@/lib/types";
 import { cn, formatDateTime, sourceLocation } from "@/lib/utils";
 
 import { RequirementForm } from "./requirement-form";
+import { CommentsPanel } from "@/components/collab/comments-panel";
 
 interface Props {
   projectId: string;
@@ -268,6 +269,7 @@ export function RequirementDialog({ projectId, requirementId, modules, canEdit, 
             <VersionHistory projectId={projectId} req={r} />
           </>
         )}
+        {requirementId && <CommentsPanel projectId={projectId} entityType="requirement" entityId={requirementId} canAssign={canEdit} />}
       </DialogContent>
     </Dialog>
   );

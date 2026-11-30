@@ -1,4 +1,4 @@
-# User guide (Phases 1–4)
+# User guide (Phases 1–5)
 
 ## Account
 
@@ -110,6 +110,39 @@ them in an isolated sandbox.
 - **Explore**: give a start path and a goal. The AI drives a sandboxed browser to learn the pages and stable
   locators. Every tool call is logged; clicks, typing and submits wait for you to **Approve** or **Refuse**. It can
   only open the environment's hosts. Locators from completed sessions are used for later script generation.
+
+## Traceability and change impact
+
+**Traceability** lists every requirement with the design components, gaps, test cases, bugs and automation scripts
+that trace back to it, how many approved tests cover it, and the last run of its scripts. Filter by module or
+status, or show only requirements without an approved test.
+
+- When a requirement is edited, test cases written for the older version are marked **outdated**.
+- Open a requirement and **Analyse impact of the latest change** to see what changed, the impacted (and connected)
+  modules, the test cases, scripts, gaps and bugs. For each outdated test case choose **Still valid**, **Obsolete**
+  (rejects it) or **Later**. With a language model, **Suggest updates and regression tests** proposes rewritten test
+  cases (applied as a new version that needs approval again) and new regression scenarios (created as drafts).
+  Nothing changes until you decide.
+- Test cases can be linked to requirements by hand in the test case form (**Requirements it tests**).
+
+## Reports
+
+**Reports** (or **QA Reports** in the sidebar) shows requirements, test coverage (approved requirements with an
+approved test), test cases, gaps, bug reports, automation runs and their pass rate, with charts for executions per
+day, the automation success rate, bugs by severity, gaps by priority and coverage by module. Filter by module, date
+range and status. Every chart has a table view. All numbers come from stored data.
+
+## Working as a team
+
+- Every requirement, gap, test case, bug report and script has a **Discussion**. Use **Mention…** to notify a
+  project member, and set a **Reviewer** (QA engineers and up).
+- The bell at the top shows mentions, review requests and comments on what you review. The dashboard lists what is
+  **Assigned to me**.
+
+## GitHub
+
+With a repository connected (see the setup guide), **Pull request** on an approved script opens a pull request with
+the suite and a GitHub Actions workflow. Its results come back as runs marked **CI**, with a link to the GitHub run.
 
 ## Activity and dashboard
 

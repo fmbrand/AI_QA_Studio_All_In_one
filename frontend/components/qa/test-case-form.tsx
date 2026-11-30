@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { ApiError } from "@/lib/api";
-import type { Module, TestCaseInput, TestCaseVersion } from "@/lib/types";
+import type { Module, Requirement, TestCaseInput, TestCaseVersion } from "@/lib/types";
 import { parseLines, PRIORITY_LABELS, TEST_TYPE_LABELS } from "@/lib/utils";
 
 export const TITLE_PREFIX = "Verify that ";
@@ -13,12 +13,13 @@ export const TITLE_PREFIX = "Verify that ";
 interface Props {
   initial?: TestCaseVersion;
   modules: Module[];
+  requirements: Requirement[];
   submitLabel: string;
   onSubmit: (input: TestCaseInput) => Promise<void>;
   onCancel: () => void;
 }
 
-export function TestCaseForm({ initial, modules, submitLabel, onSubmit, onCancel }: Props) {
+export function TestCaseForm({ initial, modules, requirements, submitLabel, onSubmit, onCancel }: Props) {
   const [v, setV] = useState({
     title: initial?.title ?? TITLE_PREFIX,
     expected_result: initial?.expected_result ?? "",
@@ -29,6 +30,9 @@ export function TestCaseForm({ initial, modules, submitLabel, onSubmit, onCancel
     preconditions: initial?.preconditions ?? "",
     steps: (initial?.steps ?? []).join("\n"),
   });
+  const [reqIds, setReqIds] = useState<Set<string>>(
+    () => new Set((initial?.source_refs ?? []).filter((r) => r.type === "requirement" && r.requirement_id).map((r) => r.requirement_id!)),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
@@ -47,6 +51,7 @@ export function TestCaseForm({ initial, modules, submitLabel, onSubmit, onCancel
         setError(null);
         try {
           await onSubmit({
+            requirement_ids: [...reqIds],
             title: v.title.trim(),
             expected_result: v.expected_result.trim(),
             module_id: v.module_id || null,
@@ -102,6 +107,25 @@ export function TestCaseForm({ initial, modules, submitLabel, onSubmit, onCancel
           </Select>
         </Field>
       </div>
+      {requirements.length > 0 && (
+        <details open={reqIds.size > 0}>
+          <summary className="cursor-pointer text-sm font-medium">Requirements it tests ({reqIds.size})</summary>
+          <fieldset className="mt-2 grid max-h-40 gap-1 overflow-y-auto rounded-md border p-2" aria-label="Requirements it tests">
+            {requirements.map((r) => (
+              <label key={r.id} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={reqIds.has(r.id)} onChange={(e) => setReqIds((cur) => {
+                  const next = new Set(cur);
+                  if (e.target.checked) next.add(r.id);
+                  else next.delete(r.id);
+                  return next;
+                })} />
+                <span className="font-mono text-xs">{r.key}</span>
+                <span className="truncate">{r.current.title}</span>
+              </label>
+            ))}
+          </fieldset>
+        </details>
+      )}
       <details>
         <summary className="cursor-pointer text-sm font-medium">Preconditions and steps (optional)</summary>
         <div className="mt-2 grid gap-3">

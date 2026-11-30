@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Inbox } from "@/components/collab/inbox";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useTheme, type Theme } from "@/components/providers/theme-provider";
 import { Button } from "@/components/ui/button";
@@ -139,7 +140,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       <ProjectSwitcher />
       <nav aria-label="Main" className="flex-1 overflow-y-auto">
         <ul className="grid gap-0.5">
-          {NAV_ITEMS.map(({ href, label, icon: Icon, phase }) => {
+          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <li key={href}>
@@ -154,7 +155,6 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   <Icon className="size-4 shrink-0" />
                   <span className="flex-1 truncate">{label}</span>
-                  {phase && <span className="text-[10px] uppercase text-muted-foreground">Phase {phase}</span>}
                 </Link>
               </li>
             );
@@ -191,11 +191,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 md:hidden">
-          <Button variant="ghost" size="icon" onClick={() => setOpen(true)} aria-label="Open navigation">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 md:px-8">
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setOpen(true)} aria-label="Open navigation">
             <Menu />
           </Button>
-          <span className="font-semibold">AI QA Studio</span>
+          <span className="font-semibold md:hidden">AI QA Studio</span>
+          <div className="ml-auto">
+            <Inbox />
+          </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
       </div>

@@ -174,7 +174,9 @@ function RunDialog({ projectId, runId, canEdit, onClose }: { projectId: string; 
           </DialogTitle>
           {r && (
             <DialogDescription>
-              v{r.script.version} on {r.environment.name} ({r.environment.base_url}) · {r.totals.passed ?? 0} passed,{" "}
+              v{r.script.version} on {r.environment.name}{r.environment.base_url && ` (${r.environment.base_url})`}
+              {r.source === "ci" && " · reported by CI"}
+              {r.commit_sha && ` · ${r.commit_sha.slice(0, 7)}`} · {r.totals.passed ?? 0} passed,{" "}
               {r.totals.failed ?? 0} failed, {r.totals.skipped ?? 0} skipped · {seconds(r.duration_ms)}
             </DialogDescription>
           )}
@@ -187,6 +189,11 @@ function RunDialog({ projectId, runId, canEdit, onClose }: { projectId: string; 
           r && (
             <div className="grid gap-3 text-sm">
               <div className="flex flex-wrap gap-2">
+                {r.ci_url && (
+                  <Button size="sm" variant="outline" asChild>
+                    <a href={r.ci_url} target="_blank" rel="noopener noreferrer">Open CI run</a>
+                  </Button>
+                )}
                 <Button size="sm" variant="outline" onClick={() => download(`/projects/${projectId}/automation/runs/${r.id}/report`).catch((err) => toast.error(errorMessage(err)))}>
                   <Download />
                   Execution report
@@ -248,7 +255,9 @@ export function RunsPanel({ projectId, canEdit, openRunId, onOpen }: { projectId
                 </TD>
                 <TD>
                   <button className="text-left font-medium hover:underline" onClick={() => onOpen(r.id)}>{r.script.key} {r.script.name}</button>
-                  <span className="block text-xs text-muted-foreground">v{r.script.version} · {timeAgo(r.created_at)}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    v{r.script.version} · {r.source === "ci" ? "CI" : "Sandbox"} · {timeAgo(r.created_at)}
+                  </span>
                 </TD>
                 <TD className="hidden md:table-cell">{r.environment.name}</TD>
                 <TD className="hidden text-xs md:table-cell">

@@ -489,6 +489,7 @@ export interface TestSuite {
 }
 
 export interface TestCaseInput {
+  requirement_ids: string[];
   title: string;
   expected_result: string;
   module_id: string | null;
@@ -664,6 +665,9 @@ export interface AutomationRun {
   id: string;
   key: string;
   status: RunStatus;
+  source: "sandbox" | "ci";
+  ci_url: string | null;
+  commit_sha: string | null;
   totals: { passed?: number; failed?: number; skipped?: number; flaky?: number };
   duration_ms: number | null;
   exit_code: number | null;
@@ -715,4 +719,132 @@ export interface ExploreSession {
   created_at: string;
   updated_at: string;
   actions?: ExploreAction[];
+}
+
+// ---- Phase 5: traceability, impact, analytics, collaboration, GitHub ---------------------------
+
+export interface TraceRow {
+  id: string;
+  key: string;
+  title: string;
+  status: RequirementStatus;
+  module_id: string | null;
+  version: number;
+  designs: { screen_id: string; screen: string; component: string }[];
+  gaps: { id: string; key: string; title: string; status: GapStatus; priority: Priority }[];
+  test_cases: { id: string; key: string; title: string; status: TestCaseStatus; cited_version: number; outdated: boolean }[];
+  approved_test_cases: number;
+  outdated_test_cases: number;
+  bugs: { id: string; key: string; title: string; status: string; severity: Severity | null }[];
+  scripts: { id: string; key: string; name: string; status: string; last_run: { key: string; status: RunStatus; at: string } | null }[];
+}
+
+export interface TraceMatrix {
+  rows: TraceRow[];
+  summary: { requirements: number; approved: number; covered: number; with_outdated_tests: number; automated: number };
+}
+
+export interface ImpactSuggestion {
+  id: string;
+  kind: "review" | "update" | "new";
+  test_case_id?: string;
+  key?: string;
+  title: string;
+  expected_result?: string;
+  steps?: string[];
+  test_type?: string;
+  priority?: Priority;
+  reason: string;
+  decision: string | null;
+  created_key?: string;
+}
+
+export interface ImpactAnalysis {
+  id: string;
+  requirement_id: string;
+  requirement_key: string;
+  from_version: number;
+  to_version: number;
+  status: "ready" | "suggesting" | "failed" | "closed";
+  impact: {
+    changes: { field: string; before: unknown; after: unknown }[];
+    description_diff: string[];
+    modules: { id: string; name: string; relation: "direct" | "connected" }[];
+    test_cases: TraceRow["test_cases"];
+    scripts: TraceRow["scripts"];
+    gaps: TraceRow["gaps"];
+    bugs: TraceRow["bugs"];
+    summary?: string;
+  };
+  suggestions: ImpactSuggestion[];
+  job_id: string | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface Analytics {
+  range: { from: string; to: string };
+  totals: {
+    requirements: number;
+    approved_requirements: number;
+    gaps: number;
+    open_gaps: number;
+    test_cases: number;
+    approved_test_cases: number;
+    coverage_pct: number | null;
+    covered_requirements: number;
+    bug_reports: number;
+    automation_runs: number;
+    pass_rate_pct: number | null;
+  };
+  bug_severity: { severity: string; count: number }[];
+  gap_priority: { priority: Priority; total: number; open: number }[];
+  module_coverage: { module_id: string; module: string; approved_requirements: number; covered_requirements: number; test_cases: number }[];
+  execution_trend: { date: string; passed: number; failed: number; error: number }[];
+}
+
+export type EntityType = "requirement" | "gap" | "test_case" | "bug_report" | "automation_script" | "design_screen";
+
+export interface CommentItem {
+  id: string;
+  author_id: string;
+  author_name: string;
+  body: string;
+  mentions: string[];
+  created_at: string;
+  edited_at: string | null;
+}
+
+export interface Thread {
+  comments: CommentItem[];
+  assignee: { id: string; name: string } | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  project_id: string;
+  kind: "mention" | "assignment" | "comment";
+  entity_type: EntityType;
+  entity_id: string;
+  summary: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface GitHubStatus {
+  connected: boolean;
+  repository?: string;
+  base_branch?: string;
+  path?: string;
+  login?: string | null;
+}
+
+export interface CIToken {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  token?: string;
 }

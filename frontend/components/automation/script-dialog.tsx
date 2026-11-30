@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, Download, Play, Plus, Sparkles, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, GitPullRequest, Play, Plus, Sparkles, Trash2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -13,9 +13,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input, Select, Textarea } from "@/components/ui/form";
 import { ErrorState, LoadingRows } from "@/components/ui/states";
 import { api, download, errorMessage } from "@/lib/api";
-import { useAIStatus, useEnvironments, useScript } from "@/lib/queries";
+import { useAIStatus, useEnvironments, useGitHub, useScript } from "@/lib/queries";
 import type { AutomationRun, Job, ScriptDetail, ScriptFile } from "@/lib/types";
 import { cn, formatDateTime } from "@/lib/utils";
+import { CommentsPanel } from "@/components/collab/comments-panel";
 
 interface Props {
   projectId: string;
@@ -139,6 +140,7 @@ export function ScriptDialog({ projectId, scriptId, canEdit, onClose, onRunStart
   const script = useScript(projectId, scriptId);
   const envs = useEnvironments(projectId);
   const ai = useAIStatus();
+  const gh = useGitHub(projectId);
   const [envId, setEnvId] = useState("");
   const [explainJob, setExplainJob] = useState<string | null>(null);
   const s = script.data;
@@ -168,6 +170,14 @@ export function ScriptDialog({ projectId, scriptId, canEdit, onClose, onRunStart
   const explain = useMutation({
     mutationFn: () => api.post<Job>(`${base}/explain`),
     onSuccess: (job) => setExplainJob(job.id),
+    onError: (err) => toast.error(errorMessage(err)),
+  });
+  const pushPr = useMutation({
+    mutationFn: () => api.post<{ pr_url: string; pr_number: number }>(`${base}/github`),
+    onSuccess: (pr) => {
+      toast.success(`Pull request #${pr.pr_number} opened`);
+      window.open(pr.pr_url, "_blank", "noopener");
+    },
     onError: (err) => toast.error(errorMessage(err)),
   });
   const remove = useMutation({
@@ -237,6 +247,13 @@ export function ScriptDialog({ projectId, scriptId, canEdit, onClose, onRunStart
                       <Sparkles />
                       Explain
                     </Button>
+                    {s.approved_version_no && gh.data?.connected && (
+                      <Button size="sm" variant="outline" loading={pushPr.isPending} title={`Open a pull request on ${gh.data.repository}`}
+                        onClick={() => pushPr.mutate()}>
+                        <GitPullRequest />
+                        Pull request
+                      </Button>
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => download(`${base}/download`).catch((err) => toast.error(errorMessage(err)))}>
                       <Download />
                       Zip
@@ -326,6 +343,7 @@ export function ScriptDialog({ projectId, scriptId, canEdit, onClose, onRunStart
             </div>
           )
         )}
+        {scriptId && <CommentsPanel projectId={projectId} entityType="automation_script" entityId={scriptId} canAssign={canEdit} />}
       </DialogContent>
     </Dialog>
   );

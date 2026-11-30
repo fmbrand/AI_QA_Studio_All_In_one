@@ -123,6 +123,21 @@ worker ── podman/docker run --rm ──▶ runner container (automation/play
   shortcut: the worker blocks while a step waits for approval (up to 10 minutes); run a second worker process if
   runs must not wait behind an explore session.
 
+## Traceability, impact and collaboration (Phase 5)
+
+- Traceability is derived, not stored: requirement citations on test case versions, gap evidence and bug
+  references, a script's test case ids, and run results already describe every link. `services/traceability.py`
+  indexes them per request. A test case is outdated when it cites an older requirement version and no impact
+  review kept it as still valid.
+- An impact analysis snapshots what a requirement change touches (diff, direct and connected modules, test cases,
+  scripts, gaps, bugs) and holds items to decide. Decisions only ever add: a new test case version (back to draft),
+  a new draft case, or a rejection.
+- Comments, assignments and notifications are generic over artifact type (`entity_type`, `entity_id`), checked
+  against the project on every call. Mentions must be project members.
+- GitHub pushes use the Git Data API (one tree, one commit, one branch, one PR). CI reports arrive at
+  `POST /ci/runs` with a project CI token (SHA-256 hash stored, shown once); that route accepts nothing else and no
+  other route accepts a CI token.
+
 ## Frontend
 
 - App Router with route groups: `(auth)` for sign-in/registration and `(app)` for the authenticated shell.

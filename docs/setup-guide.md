@@ -109,6 +109,18 @@ built from `automation/playwright`.
 
 Without it, scripts can still be generated, written, reviewed and downloaded; running and exploring say they are off.
 
+### GitHub (optional)
+
+1. Create a fine-grained personal access token for one repository with **Contents**, **Pull requests** and
+   **Workflows**: read and write.
+2. In a project: **Automation › GitHub & CI**, connect the repository (`owner/name`), optionally a base branch and the
+   folder suites go to (default `e2e`). The token is stored encrypted (needs `ENCRYPTION_KEY`).
+3. Create a CI token there and save it in the repository as the secret `AIQA_TOKEN`. Set the repository variables
+   `AIQA_URL` (the API's public URL, reachable from GitHub) and `AIQA_BASE_URL` (the site to test), optionally
+   `AIQA_ALLOWED_HOSTS`, plus any `E2E_*` secrets the scripts read.
+4. **Pull request** on an approved script opens a PR with the suite, the runner files and
+   `.github/workflows/aiqa-<key>.yml`. The workflow runs on the PR and reports its results as a CI run.
+
 ### Frontend
 
 ```bash
@@ -142,7 +154,9 @@ Backend (`backend/.env`, or the root `.env` for Compose):
 | `SANDBOX_TIMEOUT_SECONDS` / `SANDBOX_MEMORY` / `SANDBOX_CPUS` | `900` / `2g` / `2` | Per-run limits |
 | `SANDBOX_HOST_ALIAS` | `host.containers.internal` | How a container reaches `localhost` targets (`host.docker.internal` for Docker) |
 | `EXPLORE_MAX_STEPS` / `EXPLORE_APPROVAL_TIMEOUT_SECONDS` | `25` / `600` | Explore agent limits |
-| `ENCRYPTION_KEY` | empty | Fernet key that encrypts stored Figma tokens and environment secrets. Without it, connecting Figma is refused. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; keep it stable (changing it means reconnecting Figma) |
+| `GITHUB_API_URL` | `https://api.github.com` | GitHub Enterprise users point this at their API |
+| `RUNNER_DIR` | repo `automation/playwright` | Runner files pushed with suites (set to `/app/runner` in the Docker image) |
+| `ENCRYPTION_KEY` | empty | Fernet key that encrypts stored Figma and GitHub tokens and environment secrets. Without it, connecting Figma is refused. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; keep it stable (changing it means reconnecting Figma) |
 | `MAX_FAILED_LOGINS` / `LOCKOUT_MINUTES` | `10` / `15` | Account lockout |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | `5` | Per IP and per email |
 | `LLM_PROVIDER` | `none` | `anthropic`, `openai`, `ollama`, or `none` (AI off) |

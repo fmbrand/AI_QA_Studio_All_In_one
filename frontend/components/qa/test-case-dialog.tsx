@@ -13,18 +13,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ErrorState, LoadingRows } from "@/components/ui/states";
 import { api, errorMessage } from "@/lib/api";
 import { keys, useTestCase } from "@/lib/queries";
-import type { Module } from "@/lib/types";
+import type { Module, Requirement } from "@/lib/types";
 import { formatDateTime, TEST_TYPE_LABELS } from "@/lib/utils";
+import { CommentsPanel } from "@/components/collab/comments-panel";
 
 interface Props {
   projectId: string;
   caseId: string | null;
   modules: Module[];
+  requirements: Requirement[];
   canEdit: boolean;
   onClose: () => void;
 }
 
-export function TestCaseDialog({ projectId, caseId, modules, canEdit, onClose }: Props) {
+export function TestCaseDialog({ projectId, caseId, modules, requirements, canEdit, onClose }: Props) {
   const queryClient = useQueryClient();
   const tc = useTestCase(projectId, caseId);
   const [editing, setEditing] = useState(false);
@@ -88,6 +90,7 @@ export function TestCaseDialog({ projectId, caseId, modules, canEdit, onClose }:
             <TestCaseForm
               initial={c}
               modules={modules}
+              requirements={requirements}
               submitLabel="Save as new version"
               onCancel={() => setEditing(false)}
               onSubmit={async (input) => {
@@ -175,6 +178,7 @@ export function TestCaseDialog({ projectId, caseId, modules, canEdit, onClose }:
             </div>
           ))
         )}
+        {caseId && <CommentsPanel projectId={projectId} entityType="test_case" entityId={caseId} canAssign={canEdit} />}
       </DialogContent>
     </Dialog>
   );

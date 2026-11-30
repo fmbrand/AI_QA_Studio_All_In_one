@@ -206,6 +206,44 @@ Steps are `{text, basis: reported|inferred}`. Without evidence every step is `in
 `GET /ai/status` also reports `sandbox: {configured, engine, image}`. The dashboard totals include `test_cases`,
 `approved_test_cases`, `gaps`, `open_gaps`, `bug_reports`, `automation_runs`, `passed_runs` and `failed_runs`.
 
+### Traceability, impact and analytics (Phase 5)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/traceability` [Viewer] | `?module_id=&status=&uncovered=true`; rows per requirement with designs, gaps, test cases (`cited_version`, `outdated`), bugs, scripts (last run); `summary` |
+| GET | `/projects/{id}/traceability/requirements/{rid}` | One requirement's trace |
+| POST | `/projects/{id}/requirements/{rid}/impact` [QA Engineer] | `{from_version?}` (default: last approved, else previous) → analysis with `impact` and review items; 409 `nothing_changed` at version 1 |
+| GET | `/projects/{id}/impact-analyses`, `/impact-analyses/{aid}` | `?requirement_id=` |
+| POST | `/projects/{id}/impact-analyses/{aid}/suggest` | 202 job (needs a model): adds `update` and `new` items; unknown keys and titles not starting with "Verify that" are dropped |
+| POST | `/projects/{id}/impact-analyses/{aid}/suggestions/{sid}` | `{action}`: review → keep, obsolete, dismiss; update → apply, dismiss; new → create, dismiss |
+| GET | `/projects/{id}/analytics` [Viewer] | `?module_id=&from=&to=&status=` (default last 30 days, at most 366): totals, `bug_severity`, `gap_priority`, `module_coverage`, `execution_trend` |
+
+Test cases accept `requirement_ids` on create and update to link requirements by hand.
+
+### Collaboration (Phase 5)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/comments?entity_type=&entity_id=` [Viewer] | `{comments, assignee}` |
+| POST | `/projects/{id}/comments` [Viewer] | `{entity_type, entity_id, body, mentions?}`; mentions must be members (422 `invalid_mention`) and are notified, as is the reviewer |
+| PATCH, DELETE | `/projects/{id}/comments/{cid}` | Own comments only (403 otherwise) |
+| PUT | `/projects/{id}/assignments` [QA Engineer] | `{entity_type, entity_id, assignee_id \| null}`; notifies the reviewer |
+| GET | `/me/assignments` | What you were asked to review, across your projects |
+| GET | `/notifications?unread=` | `{unread, items}` |
+| POST | `/notifications/read?notification_id=` | One, or all when omitted |
+
+### GitHub and CI (Phase 5)
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| GET | `/projects/{id}/github` [Viewer] | Repository, base branch, folder, login; never the token |
+| PUT, DELETE | `/projects/{id}/github` [Admin] | `{token, repository, base_branch?, path?}`; checks the token can push |
+| POST | `/projects/{id}/automation/scripts/{sid}/github` [QA Engineer] | Approved version only → `{pr_url, pr_number, branch, script_version}` |
+| GET | `/projects/{id}/automation/scripts/{sid}/github` | Past pushes |
+| GET, POST | `/projects/{id}/ci-tokens` [Admin] | POST `{name}` returns the token once |
+| DELETE | `/projects/{id}/ci-tokens/{tid}` [Admin] | Revoke |
+| POST | `/ci/runs` | **CI token only** (`Bearer aiqa_ci_…`). Multipart: `script_key`, `script_version`, `report` (Playwright JSON, ≤ 20 MB), `commit_sha?`, `run_url?` (https), `environment?` → `{run, status, totals}` |
+
 ### Jobs, activity, dashboard, health
 
 | Method | Path | Notes |

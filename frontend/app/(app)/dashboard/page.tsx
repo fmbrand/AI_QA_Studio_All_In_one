@@ -4,14 +4,14 @@ import { Bot, Bug, ClipboardCheck, ClipboardList, FileText, FolderKanban, ListCh
 import Link from "next/link";
 
 import { PageHeader } from "@/components/layout/app-shell";
-import { NAV_ITEMS } from "@/components/layout/nav";
+import { ENTITY_TAB } from "@/components/collab/inbox";
 import { useAuth } from "@/components/providers/auth-provider";
 import { ActivityList } from "@/components/shared/activity-list";
 import { JobStatusBadge } from "@/components/shared/badges";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
-import { useDashboard, useMe } from "@/lib/queries";
+import { useDashboard, useMe, useMyAssignments } from "@/lib/queries";
 import { timeAgo } from "@/lib/utils";
 
 function Stat({ label, value, hint, icon: Icon }: { label: string; value: number; hint?: string; icon: typeof FolderKanban }) {
@@ -39,7 +39,7 @@ export default function DashboardPage() {
   const dashboard = useDashboard();
   const me = useMe();
   const projectName = (id: string) => me.data?.memberships.find((m) => m.project_id === id)?.project_name ?? "Project";
-  const upcoming = NAV_ITEMS.filter((n) => n.phase);
+  const assigned = useMyAssignments();
 
   return (
     <>
@@ -133,22 +133,24 @@ export default function DashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>QA modules on the roadmap</CardTitle>
-              <CardDescription>
-                Test case, gap, bug and automation metrics appear here once those modules ship. Nothing on this
-                dashboard is sample data.
-              </CardDescription>
+              <CardTitle>Assigned to me</CardTitle>
+              <CardDescription>Artifacts a teammate asked you to review</CardDescription>
             </CardHeader>
             <CardContent>
-              <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                {upcoming.map(({ href, label, icon: Icon, phase }) => (
-                  <li key={href} className="flex items-center gap-2 rounded-md border px-3 py-2">
-                    <Icon className="size-4 text-muted-foreground" />
-                    <span className="flex-1">{label}</span>
-                    <span className="text-xs text-muted-foreground">Phase {phase}</span>
-                  </li>
-                ))}
-              </ul>
+              {!assigned.data?.length ? (
+                <p className="text-sm text-muted-foreground">Nothing to review.</p>
+              ) : (
+                <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                  {assigned.data.map((a) => (
+                    <li key={a.entity_id}>
+                      <Link href={`/projects/${a.project_id}/${ENTITY_TAB[a.entity_type]}`} className="flex items-center gap-2 rounded-md border px-3 py-2 hover:bg-accent">
+                        <span className="flex-1 font-mono text-xs">{a.label}</span>
+                        <span className="text-xs text-muted-foreground">{a.entity_type.replace("_", " ")} · {timeAgo(a.assigned_at)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         </div>
